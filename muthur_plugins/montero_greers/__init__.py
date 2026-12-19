@@ -76,6 +76,14 @@ class MonteroGreersPlugin(Plugin):
         fx.boot(self.terminal, self.config, self.logo, self.boot_text,
                 progress="SYNCHRONISING FTL ARRAY:   ")
 
+    def get_help(self):
+        items = ["SHIP STATUS", "CARGO", "PASSENGER MANIFEST", "DEPARTURE SCHEDULE"]
+        if self.config.get("relay_open"):
+            items.append("MESSAGE THE FORTITUDO")
+        elif _int(self.config.get("act"), 1) >= 2:
+            items.append("OPEN FTL RELAY")
+        return items
+
     def get_test_reply(self, user_input):
         """Canned replies for --debug runs of the GM checklist."""
         text = user_input.lower()

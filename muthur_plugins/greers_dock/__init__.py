@@ -84,6 +84,17 @@ class GreersDockPlugin(Plugin):
         fx.boot(self.terminal, self.config, "", self.boot_text,
                 progress="SYNCHRONISING STATION CLOCK:   ")
 
+    def get_help(self):
+        items = ["BERTH STATUS", "DOCK MAP", "TRAFFIC SCHEDULE"]
+        if _int(self.config.get("act"), 1) >= 2:
+            items.append("KX-9 MANIFEST")
+        docked = self.config.get("shuttle_docked")
+        if _int(self.config.get("shuttle_minutes")) > 0 and not docked:
+            items.append("KX-9 ARRIVAL")
+        if docked:
+            items += ["KX-9 DEPARTURE", "CLAMP RELEASE"]
+        return items
+
     def get_test_reply(self, user_input):
         """Canned replies for --debug runs of the GM checklist."""
         text = user_input.lower()

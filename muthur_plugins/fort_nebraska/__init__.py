@@ -136,3 +136,13 @@ class FortNebraskaPlugin(Plugin):
                 "PENALTIES APPLY FOR NON-COMPLIANCE.\nACKNOWLEDGE? (Y/N)")
         self._run_bios()
         self._run_apollo()
+
+    def get_help(self):
+        items = ["BASE STATUS", "BASE LAYOUT", "PRINT MAP", "SPACE ELEVATOR STATUS",
+                 "COLONY STATUS", "COMMUNICATIONS", "SHUTTLE HANGARS"]
+        if self.config.get("containment_protocol"):
+            items += ["LOCKDOWN STATUS", "CLIMBER CAR CLAMPS"]
+        return items
+
+    def get_help_subtitle(self):
+        return "CONTAINMENT LOCKDOWN" if self.config.get("containment_protocol") else ""

@@ -17,6 +17,9 @@ class FreeChatPlugin(Plugin):
         self.terminal.print_instant("OPEN TERMINAL - NO SCENARIO LOADED")
         self.terminal.print_hbar()
 
+    def get_help(self):
+        return ["SHIP STATUS", "SYSTEMS QUERIES", "GENERAL RECORDS"]
+
     def get_test_reply(self, user_input):
         if "what can you do" in user_input.lower():
             return "SHIP STATUS.\nSYSTEMS QUERIES.\nGENERAL RECORDS.\nENTER QUERY."

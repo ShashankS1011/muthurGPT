@@ -28,6 +28,7 @@ class MuthurController():
         self.bot = bot
         self.plugin_name = plugin.get_name()
         self._uplink_hint_shown = False
+        self._help_items = []  # the last help screen, for number choices
 
     def run(self):
         user_input = ''
@@ -47,9 +48,14 @@ class MuthurController():
                 else:
                     self.terminal.print_header()
                     self.plugin.draw_secondary_header()  # [plugin only, optional]
+                    # A number right after the help screen means that query
+                    user_input = self.resolve_help_choice(user_input)
                     self.terminal.print_previous_input(user_input)
-                    # Get reply from bot
-                    if user_input:
+                    help_reply = self.help_reply(user_input)
+                    if help_reply:
+                        # Answered locally: no model call, same every time
+                        bot_reply = help_reply
+                    elif user_input:
                         # Filter input before sending to bot [plugin only, optional]
                         user_input = self.plugin.filter_user_input(user_input)
                         bot_reply = self.get_bot_reply(user_input)
@@ -57,8 +63,9 @@ class MuthurController():
                         # This is either the first message or there is no user input.
                         bot_reply = self.config.get(constants.CONFIG_KEY_GENERIC_BOT_MESSAGE)
 
-                    # Filter bot reply [plugin only, optional]
-                    bot_reply = self.plugin.filter_bot_reply(bot_reply)
+                    if not help_reply:
+                        # Filter bot reply [plugin only, optional]
+                        bot_reply = self.plugin.filter_bot_reply(bot_reply)
 
                     # Display reply
                     self.terminal.print_reply(bot_reply)
@@ -69,6 +76,28 @@ class MuthurController():
             print("\nSession ended.")
             self.config.save(name=f'{self.plugin.get_name()}_{datetime.now().strftime("%Y-%m-%d-%H-%M")}')
             print()
+
+    def resolve_help_choice(self, user_input):
+        """
+        Map a number to a query from the help screen shown just before.
+        Numbers only count straight after help, so a typed "3" elsewhere
+        (a code, a count) still goes to the terminal unchanged.
+        """
+        items, self._help_items = self._help_items, []
+        choice = user_input.strip()
+        if items and choice.isdigit() and 1 <= int(choice) <= len(items):
+            return items[int(choice) - 1]
+        return user_input
+
+    def help_reply(self, user_input):
+        """The help screen, if `user_input` asks for it and the plugin has one."""
+        if user_input.strip().lower() not in constants.HELP_WORDS:
+            return ""
+        items = self.plugin.get_help()
+        if not items:
+            return ""
+        self._help_items = list(items)
+        return self.plugin.help_screen(items)
 
     def get_bot_reply(self, user_input):
         """

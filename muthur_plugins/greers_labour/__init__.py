@@ -116,6 +116,24 @@ class GreersLabourPlugin(Plugin):
         fx.boot(self.terminal, self.config, self.logo, self.boot_text,
                 progress="LOADING PRODUCTION LEDGER:   ")
 
+    def get_help(self):
+        act = _int(self.config.get("act"), 1)
+        items = ["COLONY STATUS", "POPULATION", "PRODUCTION FIGURES", "COLONY MAP",
+                 "ENTER AUTHORITY CODE"]
+        if act >= 2 and self.config.get("marshal_code"):
+            items += ["MEDICAL RECORDS", "SUPPLY MANIFESTS", "BATCH CODES", "OUTBOUND COMMS LOG"]
+        if act >= 3:
+            items.append("SHUTTLE KX-9 COUNTDOWN")
+        if _int(self.config.get("fortitudo_eta")) > 0:
+            items.append("FORTITUDO ETA")
+        if self.config.get("section_sealed"):
+            items.append("UNSEAL SECTION C")
+        return items
+
+    def get_help_subtitle(self):
+        marshal = _int(self.config.get("act"), 1) >= 2 and self.config.get("marshal_code")
+        return "COLONIAL MARSHAL ACCESS" if marshal else "STAFF ACCESS"
+
     def get_test_reply(self, user_input):
         """Canned replies for --debug runs of the GM checklist."""
         text = user_input.lower()

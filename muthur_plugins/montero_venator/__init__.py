@@ -82,6 +82,20 @@ class MonteroVenatorPlugin(Plugin):
         fx.boot(self.terminal, self.config, self.logo, self.boot_text,
                 progress="REVIVING CREW:   ")
 
+    def get_help(self):
+        items = ["SHIP STATUS", "CARGO MANIFEST", "WHY WERE WE WOKEN", "COURSE"]
+        if self.config.get("beacon_identified"):
+            items += ["BEACON SOURCE", "SHOW SENSOR IMAGE", "DOCKING OPTIONS"]
+        elif self.config.get("beacon_detected"):
+            items.append("BEACON STATUS")
+        if self.config.get("docked"):
+            items.append("VENATOR HANDSHAKE")
+        if self.config.get("umbilical_cut"):
+            items += ["DISTANCE TO VENATOR", "HOLD POSITION"]
+        if self.config.get("lictor_approach"):
+            items.append("OPEN CARGO BAY")
+        return items
+
     def get_test_reply(self, user_input):
         """Canned replies for --debug runs of the GM checklist."""
         text = user_input.lower()

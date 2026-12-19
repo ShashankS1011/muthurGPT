@@ -54,6 +54,9 @@ ENVVAR_PROVIDER = "MUTHUR_PROVIDER"
 ENVVAR_MODEL = "MUTHUR_MODEL"
 ENVVAR_BASE_URL = "MUTHUR_BASE_URL"
 ENVVAR_GITHUB_TOKEN = "GITHUB_TOKEN"
+
+# Player input that opens the plugin's help screen (no model call)
+HELP_WORDS = ("help", "?", "menu", "commands")
 # GitHub Models token lookup order: a Copilot-specific token, then the gh CLI's
 # own order (GH_TOKEN before GITHUB_TOKEN), then `gh auth token`.
 ENVVARS_GITHUB_TOKEN = ("COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN")

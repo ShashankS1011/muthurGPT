@@ -148,6 +148,19 @@ class VenatorPlugin(Plugin):
             sound="rattle")
         menu.run()
 
+    def get_help(self):
+        items = ["SHIP STATUS", "HULL DAMAGE REPORT", "BEACON STATUS", "CRYO BAY STATUS"]
+        if _act(self.config) >= 2:
+            items += ["DECK PLANS (A, B, C, HANGAR)", "CREW FILES", "DEPLOYMENT LOGS",
+                      "COMMS TRAFFIC SINCE THE COLLISION", "LICTOR STATUS", "ESCAPE PODS"]
+        if self.config.get("self_destruct_armed"):
+            items.append("REACTOR STATUS")
+        return items
+
+    def get_help_subtitle(self):
+        full = _act(self.config) >= 2 or self.config.get("main_power")
+        return "FULL CORE" if full else "EMERGENCY PROFILE"
+
     def get_test_reply(self, user_input):
         """Canned replies for --debug runs of the GM checklist."""
         text = user_input.lower()

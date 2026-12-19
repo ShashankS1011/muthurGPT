@@ -13,6 +13,21 @@ If they choose option 2, warn them before proceeding. This will depressurize mos
 
 No confirmation is needed to close the door again. Repressurization will be automatic."""
 
+def cronus_help(config):
+    """Help list shared by cronus and cronus_life_support."""
+    items = ["SHIP STATUS", "MISSION LOG", "CREW MANIFEST", "DECK MAP",
+             "LIFE SUPPORT STATUS", "DAMAGE REPORT"]
+    if not config.get("cronus_cryo_ended"):
+        items.append("HYPERSLEEP VAULT STATUS")
+    items.append("GARAGE DOOR STATUS" if config.get("garage_locked") else "OPEN VEHICLE GARAGE DOOR")
+    if any(config.get(k) for k in ("cronus_main_airlock_open", "cronus_main_airlock_broken",
+                                    "main_airlock_broken")):
+        items.append("MAIN AIRLOCK STATUS")
+    if config.get("return_to_earth"):
+        items.append("COURSE STATUS")
+    return items
+
+
 @register_plugin
 class CronusPlugin(Plugin):
     """
@@ -103,6 +118,9 @@ class CronusPlugin(Plugin):
         self.terminal.wait(2)
         self.terminal.clear()
         self.terminal.print_noise_screen(0.5)
+
+    def get_help(self):
+        return cronus_help(self.config)
 
     def get_test_reply(self, user_input):
         if "goo" in user_input.lower():

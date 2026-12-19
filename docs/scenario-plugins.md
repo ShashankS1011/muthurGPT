@@ -59,9 +59,35 @@ As with Fort Nebraska's override code:
 - **`marshal_code_phrase`** (default `THEDUS-7`): give it to the players in Act I. When they type it, ABEL replies "COLONIAL MARSHAL CODE RECEIVED. VERIFYING." That's the GM's cue to run `!set marshal_code true`.
 - **`gm_code`** (default `KX-DUNMORE-0451`): Dunmore's code. ABEL never reveals it. A player who types it exactly gets GENERAL MANAGER authority, so they can unseal sections and take back the dish. Hide it in Pruitt's ledger to give the players a way to win back the Chapel in Act III.
 
+## Help screens
+
+A player who types `help`, `?`, `menu` or `commands` gets the terminal's own list of queries. The list is answered locally, so it's instant, free and identical with every provider, including `--debug`. Typing a number straight after the list sends that query; a number at any other time goes to the terminal unchanged, so codes and counts still work.
+
+```
+AUGUR ── AVAILABLE QUERIES ── EMERGENCY PROFILE
+1. SHIP STATUS
+2. HULL DAMAGE REPORT
+3. BEACON STATUS
+4. CRYO BAY STATUS
+ENTER QUERY OR NUMBER.
+```
+
+The list follows the act and story flags, so it never names a later beat. The same list goes into the prompt, so "what can you do?" in other words gets the same answer.
+
+| Plugin | Always | Unlocked by |
+|---|---|---|
+| `montero_venator` | ship status, cargo manifest, why were we woken, course, beacon status | `beacon_identified`: beacon source, show sensor image, docking options. `docked`: Venator handshake. `umbilical_cut`: distance to Venator, hold position. `lictor_approach`: open cargo bay |
+| `venator` | ship status, hull damage report, beacon status, cryo bay status | act 2: deck plans, crew files, deployment logs, comms traffic since the collision, LICTOR status, escape pods. `self_destruct_armed`: reactor status |
+| `montero_greers` | ship status, cargo, passenger manifest, departure schedule | act 2: open FTL relay. `relay_open`: message the Fortitudo |
+| `greers_labour` | colony status, population, production figures, colony map, enter authority code | act 2 with `marshal_code`: medical records, supply manifests, batch codes, outbound comms log. act 3: shuttle KX-9 countdown. `fortitudo_eta` > 0: Fortitudo ETA. `section_sealed`: unseal section C |
+| `greers_marshal` | duty roster, cell log, armoury inventory, open cases, Pruitt's files | act 2: log evidence. `evidence_logged`: list sealed evidence |
+| `greers_dock` | berth status, dock map, traffic schedule | act 2: KX-9 manifest. `shuttle_minutes` > 0 (until docked): KX-9 arrival. `shuttle_docked`: KX-9 departure, clamp release |
+
+A plugin adds help by overriding `get_help()` (and optionally `get_help_subtitle()`) in its `__init__.py`. If `get_help()` returns nothing, `help` goes to the model as an ordinary query.
+
 ## Tests
 
-`tests/test_scenario_plugins.py` covers the GM checklists. `tests/test_scenario_fx.py` covers:
+`tests/test_scenario_plugins.py` covers the GM checklists. `tests/test_help.py` covers the help screens: every plugin has one, gated queries appear only after their flag, and help makes no model call. `tests/test_scenario_fx.py` covers:
 - the boot sequences, including the BIOS path;
 - the ASCII resources (present, and no wider than 80 columns);
 - when schematics unlock;
