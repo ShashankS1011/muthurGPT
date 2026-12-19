@@ -171,10 +171,13 @@ While running the program, the user may use commands to interact with the tool. 
  - ``!exit`` allows you to exit the program as if you used keyboard interrupt
  - ``!save`` allows you to save the current status of the interaction. Use ``!save name`` to choose you name for the savefile
 
-## Outstanding work (in vague order of priority)
-- Allow for user to quit MU/TH/UR from within MU/TH/UR using natural language.
-- Add a mode to allow it to print exact text as defined in a config or text document, rather than interacting with bot (user request)
-- Make prompts configurable with string replacements.
-- Add standardized variant definitions in config for plugins.
-- Have two streams --- one for stdout/debugging one for MU/TH/UR.
-- More plugin tests (see `tests/test_scenario_plugins.py` for the pattern).
+## Outstanding work
+
+Planned work is tracked as [GitHub issues](https://github.com/abuxton/muthurGPT/issues). Roughly in priority order:
+
+- [#11](https://github.com/abuxton/muthurGPT/issues/11) Exit the session in plain words, with an in-character confirmation
+- [#12](https://github.com/abuxton/muthurGPT/issues/12) Scripted replies: print exact GM-defined text instead of asking the model
+- [#13](https://github.com/abuxton/muthurGPT/issues/13) Configurable prompts with placeholders filled from config
+- [#14](https://github.com/abuxton/muthurGPT/issues/14) Standard variant definitions in plugin config
+- [#15](https://github.com/abuxton/muthurGPT/issues/15) Two output streams: MU/TH/UR display for players, diagnostics for the GM
+- [#16](https://github.com/abuxton/muthurGPT/issues/16) More plugin tests for cronus, cronus_life_support, montero and fort_nebraska
