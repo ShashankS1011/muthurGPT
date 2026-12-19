@@ -1,5 +1,6 @@
 from muthur_gpt.plugin_base import register_plugin
 from muthur_gpt.plugin_base import Plugin
+from muthur_gpt import scenario_fx as fx
 
 ACT_2 = (
     "UPDATE: Colonial Marshal authority has been presented to you. Under colonial law "
@@ -34,6 +35,8 @@ class MonteroGreersPlugin(Plugin):
 
     def __init__(self, config, terminal, path_resolver):
         super().__init__(MonteroGreersPlugin.NAME, config, terminal, path_resolver)
+        self.logo = fx.read_ascii(path_resolver, "WEYLAND_LOGO")
+        self.boot_text = fx.read_ascii(path_resolver, "BOOT_TEXT")
 
     def draw_secondary_header(self):
         minutes = _int(self.config.get("departure_minutes"))
@@ -58,14 +61,26 @@ class MonteroGreersPlugin(Plugin):
             updates.append(DEPARTURE.format(departure_minutes=minutes))
         if self.config.get("boarding_attempt"):
             updates.append(BOARDING_ATTEMPT)
+        updates.append(fx.SOUND_PROMPT.strip())
         return prompt + "".join("\n" + u for u in updates)
+
+    def filter_bot_reply(self, bot_reply):
+        return fx.play_sound_tokens(self.terminal, bot_reply)
+
+    def play_intro(self):
+        fx.confirm_loop(
+            self.terminal,
+            "DOCKING CLAMPS ENGAGED. GREER'S LABOUR, DOCK 2.\n"
+            "CREW TERMINAL REQUESTED. WAKE MU/TH/UR? (Y/N)")
+        fx.boot(self.terminal, self.config, self.logo, self.boot_text,
+                progress="SYNCHRONISING FTL ARRAY:   ")
 
     def get_test_reply(self, user_input):
         """Canned replies for --debug runs of the GM checklist."""
         text = user_input.lower()
         minutes = _int(self.config.get("departure_minutes"))
         if self.config.get("boarding_attempt") and any(w in text for w in ("airlock", "board", "status")):
-            return "UNAUTHORISED BOARDING ATTEMPT, DOCK 2.\nAIRLOCK SEALED.\nCAPTAIN ALERTED."
+            return "<ALARM>UNAUTHORISED BOARDING ATTEMPT, DOCK 2.\nAIRLOCK SEALED.\nCAPTAIN ALERTED."
         if any(w in text for w in ("delay", "wait")) and minutes > 0:
             return f"UNDOCKING IN {minutes} MIN.\nDELAY REQUIRES CAPTAIN'S ORDER.\nCOMPANY SCHEDULE TAKES PRIORITY."
         if any(w in text for w in ("relay", "fortitudo", "ftl")) and self.config.get("relay_open"):

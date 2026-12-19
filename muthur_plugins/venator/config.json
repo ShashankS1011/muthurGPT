@@ -5,5 +5,7 @@
   "synthetic_state": "d",
   "main_power": false,
   "umbilical_cut": false,
-  "self_destruct_armed": false
+  "self_destruct_armed": false,
+  "self_destruct_rounds": 10,
+  "intro_speed": 0.012
 }

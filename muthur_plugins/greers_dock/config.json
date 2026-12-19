@@ -4,5 +4,7 @@
   "shuttle_minutes": 0,
   "shuttle_docked": false,
   "clamps_released": false,
-  "montero_departed": false
+  "montero_departed": false,
+  "auto_countdown": false,
+  "intro_speed": 0.012
 }

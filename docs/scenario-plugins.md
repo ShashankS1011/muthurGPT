@@ -1,0 +1,70 @@
+# ALIEN RPG scenario plugins
+
+Six plugins for two home-made ALIEN RPG cinematic one-shots. Issues #1–#4 hold their prompts; #5 is the test plan.
+
+| Plugin | Header | Scenario |
+|---|---|---|
+| `montero_venator` | MU/TH/UR 6500 | *Venator*, Act I: the Montero woken early by a USCM beacon |
+| `venator` | AUGUR | *Venator*: the USS Venator's tactical computer |
+| `montero_greers` | MU/TH/UR 6500 | *Greer's Labour*: the Montero docked at the colony, outside ABEL's control |
+| `greers_labour` | ABEL | *Greer's Labour*: the colony computer in "the Chapel" |
+| `greers_marshal` | BUREAU LINK | *Greer's Labour*: the marshal's office terminal |
+| `greers_dock` | DOCK CONTROL | *Greer's Labour*: the shuttle dock and station clock |
+
+They follow the patterns of `cronus` and `fort_nebraska`. The shared helpers are in `muthur_gpt/scenario_fx.py`.
+
+## Boot sequences
+
+Every plugin has a `play_intro` (skipped with `skip_intro`). It shows noise, a logo, slow boot text and a progress bar. `intro_speed` in each config sets the typing speed.
+
+| Plugin | First screen | Logo |
+|---|---|---|
+| `montero_venator` | "CRYO CYCLE INTERRUPTED ... REVIVE CREW?" | Weyland |
+| `venator` | On emergency power (`main_power: false`), a **USCM BIOS menu** first, as in Fort Nebraska: AUGUR, POWER STATUS, CRYO BAY C1, BEACON, HULL. Then a USCM access warning | USCM |
+| `montero_greers` | "DOCKING CLAMPS ENGAGED ... WAKE MU/TH/UR?" | Weyland |
+| `greers_labour` | "ABEL INTERFACE 2037. THE CHAPEL." | Kestrel Extraction |
+| `greers_marshal` | "PRESENT BUREAU CREDENTIALS." | Colonial Marshal badge |
+| `greers_dock` | Boots straight in | none |
+
+The boot texts are in each plugin's `resources/ascii/BOOT_TEXT.txt`. Edit them freely.
+
+## Schematics
+
+The bot can show ASCII art with `<IMG:NAME>` tokens. As in `cronus`, it asks the user to confirm first and shows one image per reply.
+
+- `venator`: `VENATOR_DECK_A`, `VENATOR_DECK_B`, `VENATOR_DECK_C`, `VENATOR_HANGAR`. Available from **act 2** (main power), when AUGUR releases the deck plans.
+- `montero_venator`: `VENATOR_PROFILE`, an external sensor composite of the troopship and the mass fused to her hull. Available once `beacon_identified` is set.
+- `greers_labour`: `GREERS_COLONY`, a cross-section of the colony.
+- `greers_dock`: `GREERS_DOCK`, the dock's berths and control booth.
+
+## Sound cues
+
+The prompts let the bot start a reply with one token. The plugin removes it and plays the sound:
+
+| Token | Sound | When |
+|---|---|---|
+| `<ALARM>` | horn ×3 | Emergencies, breaches, lockdowns, countdowns |
+| `<PRINT>` | printer | Printing or transmitting a document |
+| `<DENIED>` | rattle | Refusing access |
+
+## Countdowns
+
+- `venator`: while `self_destruct_armed` is true, `self_destruct_rounds` (default 10) ticks down once per reply. It shows in the header as `REACTOR CRITICAL T-n`, and the alarm sounds at zero.
+- `greers_dock`: set `auto_countdown` to true and `shuttle_minutes` ticks down once per reply, like the station clock. It's off by default, because the GM usually drives it from the scenario's Shuttle clock with `!set shuttle_minutes n`.
+
+## Codes (greers_labour)
+
+As with Fort Nebraska's override code:
+
+- **`marshal_code_phrase`** (default `THEDUS-7`): give it to the players in Act I. When they type it, ABEL replies "COLONIAL MARSHAL CODE RECEIVED. VERIFYING." That's the GM's cue to run `!set marshal_code true`.
+- **`gm_code`** (default `KX-DUNMORE-0451`): Dunmore's code. ABEL never reveals it. A player who types it exactly gets GENERAL MANAGER authority, so they can unseal sections and take back the dish. Hide it in Pruitt's ledger to give the players a way to win back the Chapel in Act III.
+
+## Tests
+
+`tests/test_scenario_plugins.py` covers the GM checklists. `tests/test_scenario_fx.py` covers:
+- the boot sequences, including the BIOS path;
+- the ASCII resources (present, and no wider than 80 columns);
+- when schematics unlock;
+- sound tokens;
+- countdowns;
+- the codes.

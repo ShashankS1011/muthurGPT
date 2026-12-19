@@ -1,5 +1,6 @@
 from muthur_gpt.plugin_base import register_plugin
 from muthur_gpt.plugin_base import Plugin
+from muthur_gpt import scenario_fx as fx
 
 GREETING = "BUREAU LINK. ST-206 OFFICE. MARSHAL C. O'NIEL COMMANDING."
 
@@ -34,6 +35,8 @@ class GreersMarshalPlugin(Plugin):
 
     def __init__(self, config, terminal, path_resolver):
         super().__init__(GreersMarshalPlugin.NAME, config, terminal, path_resolver)
+        self.logo = fx.read_ascii(path_resolver, "BUREAU_BADGE")
+        self.boot_text = fx.read_ascii(path_resolver, "BOOT_TEXT")
 
     def draw_secondary_header(self):
         title_bar = ["COLONIAL MARSHAL BUREAU - ST-206 OFFICE"]
@@ -52,7 +55,19 @@ class GreersMarshalPlugin(Plugin):
             updates.append(EVIDENCE_LOGGED)
         if self.config.get("abel_link_cut"):
             updates.append(ABEL_LINK_CUT)
+        updates.append(fx.SOUND_PROMPT.strip())
         return prompt + "".join("\n" + u for u in updates)
+
+    def filter_bot_reply(self, bot_reply):
+        return fx.play_sound_tokens(self.terminal, bot_reply)
+
+    def play_intro(self):
+        fx.confirm_loop(
+            self.terminal,
+            "BUREAU LINK FIELD TERMINAL.\n\n"
+            "PRESENT BUREAU CREDENTIALS. (Y/N)")
+        fx.boot(self.terminal, self.config, self.logo, self.boot_text,
+                progress="UNSEALING CASE FILES:   ")
 
     def get_test_reply(self, user_input):
         """Canned replies for --debug runs of the GM checklist."""
@@ -60,13 +75,13 @@ class GreersMarshalPlugin(Plugin):
         if any(w in text for w in ("hello", "who are you", "online")):
             return GREETING
         if "general manager" in text or "dunmore" in text:
-            return "REQUEST DENIED.\nBUREAU RECORDS NOT RELEASED TO COLONY MANAGEMENT."
+            return "<DENIED>REQUEST DENIED.\nBUREAU RECORDS NOT RELEASED TO COLONY MANAGEMENT."
         if "roster" in text:
             return ("DUTY ROSTER:\nMARSHAL O'NIEL\nDEPUTY MARSHAL CALDER\nDEPUTY MARSHAL BANERJEE\n"
                     "DR. VOS\nOKONKWO-REYES\nFORENSIC UNIT HOLLIS\n"
                     "RESIDENT DEPUTIES: BALLARD, MONTAGUE, SAARINEN, ODUYA, BRODY.")
         if "evidence" in text and self.config.get("evidence_logged"):
-            return ("EVIDENCE SEALED:\nBLOOD WORK\nGRAFT PACKETS, BATCH KX-LAB-7\n"
+            return ("<PRINT>EVIDENCE SEALED:\nBLOOD WORK\nGRAFT PACKETS, BATCH KX-LAB-7\n"
                     "PRUITT LEDGER\nCOPY: GM DUNMORE OUTBOUND MESSAGE.")
         if any(w in text for w in ("door", "dish")) and self.config.get("abel_link_cut"):
             return "COLONY LINK DOWN.\nLOCAL RECORDS ONLY.\nUNABLE TO COMPLY."
