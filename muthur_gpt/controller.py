@@ -30,14 +30,15 @@ class MuthurController():
         self._uplink_hint_shown = False
 
     def run(self):
-        # Play intro
-        self.terminal.clear()
-        if not self.config.get(constants.CONFIG_KEY_SKIP_INTRO):
-            self.plugin.play_intro()
-
-        # Loop to interactively ask questions from the terminal
         user_input = ''
         try:
+            # Play intro. Inside the try: boot menus read input too, so
+            # Ctrl-D / Ctrl-C there must end the session cleanly as well.
+            self.terminal.clear()
+            if not self.config.get(constants.CONFIG_KEY_SKIP_INTRO):
+                self.plugin.play_intro()
+
+            # Loop to interactively ask questions from the terminal
             while True:
                 self.terminal.clear()
                 if user_input.startswith("!"):
