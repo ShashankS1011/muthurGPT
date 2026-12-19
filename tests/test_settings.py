@@ -8,10 +8,15 @@ def resolve(args=None, config=None, env=None):
     return llm_settings.resolve(args or make_args(), config or FakeConfig(), env=env or {})
 
 
-def test_default_is_openai_and_needs_key():
+def test_default_is_ollama():
+    s = resolve()
+    assert (s.provider, s.model, s.base_url) == ("ollama", "llama3.2:3b", "http://localhost:11434")
+
+
+def test_openai_needs_key():
     with pytest.raises(llm_settings.SettingsError, match="OPENAI_API_KEY"):
-        resolve()
-    s = resolve(env={"OPENAI_API_KEY": "sk-test"})
+        resolve(make_args(provider="openai"))
+    s = resolve(make_args(provider="openai"), env={"OPENAI_API_KEY": "sk-test"})
     assert (s.provider, s.model, s.api_key) == ("openai", "gpt-4.1-mini", "sk-test")
 
 
@@ -35,7 +40,7 @@ def test_unknown_provider_lists_supported():
 
 
 def test_legacy_openai_model_still_used():
-    config = FakeConfig(openai_model="gpt-4o")
+    config = FakeConfig(provider="openai", openai_model="gpt-4o")
     assert resolve(config=config, env={"OPENAI_API_KEY": "k"}).model == "gpt-4o"
 
 

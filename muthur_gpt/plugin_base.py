@@ -11,6 +11,9 @@ class Plugin():
     Different plugins can be loaded in muthurGPT to initialize MU/TH/UR in
     different contexts. For example, different ships or different storylines.
     """
+    # One line for the start-up scenario menu
+    DESCRIPTION = ""
+
     def __init__(self, name, config, terminal, path_resolver):
         self.name = name
         self.config = config
@@ -93,13 +96,15 @@ class Plugin():
     @staticmethod
     def create_plugin(name, config, terminal, path_resolver):
         if name not in all_plugins:
-            raise Exception(
-                "Plugin not recognized. "
-                "Has it been added to all_plugins?")
-        else:
-            print(f"Plugin {name} recognized as it exists in {all_plugins}")
-
+            raise UnknownPluginError(name)
         return all_plugins[name](config, terminal, path_resolver)
+
+
+class UnknownPluginError(ValueError):
+    """No plugin is registered under this name."""
+    def __init__(self, name):
+        super().__init__(f"Unknown plugin '{name}'")
+        self.name = name
 
 
 # All plugins need to register themselves with this decorator

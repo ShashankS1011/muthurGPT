@@ -19,6 +19,8 @@ class FortNebraskaPlugin(Plugin):
 
     NAME = "fort_nebraska"
 
+    DESCRIPTION = "Destroyer of Worlds - Fort Nebraska, A.P.O.L.L.O."
+
     def __init__(self, config, terminal, path_resolver):
         super().__init__(
             FortNebraskaPlugin.NAME, config, terminal, path_resolver)

@@ -31,6 +31,7 @@ class MonteroVenatorPlugin(Plugin):
     diverted to a USCM beacon.
     """
     NAME = "montero_venator"
+    DESCRIPTION = "Venator - USCSS Montero, MU/TH/UR 6500"
 
     def __init__(self, config, terminal, path_resolver):
         super().__init__(MonteroVenatorPlugin.NAME, config, terminal, path_resolver)

@@ -19,8 +19,15 @@ def parse_args():
         "Be aware debug can also be specified in the config. If debug mode "
         "via either means, then muthur will run in debug mode.")
     parser.add_argument(
-        "--plugin", default="cronus", dest="plugin_name",
-        help="Specify a particular Muthur plugin. Defaults to Cronus. Will be ignored if --save is specified")
+        "--plugin", default=None, dest="plugin_name",
+        help="Scenario plugin to load, or free_chat. Without it an interactive "
+        "terminal shows a menu; otherwise defaults to cronus. Ignored with --save.")
+    parser.add_argument(
+        "--no-menu", action="store_true", dest="no_menu",
+        help="Never show the start-up menus (for kiosks, containers and scripts).")
+    parser.add_argument(
+        "--no-check", action="store_true", dest="no_check",
+        help="Skip the start-up uplink check (it is quick, but makes a network call).")
     parser.add_argument(
         "--mute", action="store_true",
         help="Run with no sound.")

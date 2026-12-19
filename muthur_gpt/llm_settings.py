@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 
 from muthur_gpt import constants
 
+DEFAULT_PROVIDER = "ollama"
 PROVIDERS = ("openai", "anthropic", "ollama", "github", "apple", "openai_compatible")
 
 DEFAULT_MODELS = {
@@ -68,7 +69,7 @@ def resolve(args, config, env=None):
         _cli(args, "provider")
         or env.get(constants.ENVVAR_PROVIDER)
         or config.get(constants.CONFIG_KEY_PROVIDER)
-        or "openai"
+        or DEFAULT_PROVIDER
     ).strip().lower().replace("-", "_")
     if provider == "claude":
         provider = "anthropic"

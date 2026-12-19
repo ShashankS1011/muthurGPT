@@ -33,6 +33,7 @@ class GreersDockPlugin(Plugin):
     (issue #2, set 3).
     """
     NAME = "greers_dock"
+    DESCRIPTION = "Greer's Labour - DOCK CONTROL"
 
     def __init__(self, config, terminal, path_resolver):
         super().__init__(GreersDockPlugin.NAME, config, terminal, path_resolver)

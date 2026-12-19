@@ -56,6 +56,7 @@ class GreersLabourPlugin(Plugin):
     Greer's Labour one-shot. The GM moves between acts with `!set act 2`.
     """
     NAME = "greers_labour"
+    DESCRIPTION = "Greer's Labour - colony computer ABEL"
 
     def __init__(self, config, terminal, path_resolver):
         super().__init__(GreersLabourPlugin.NAME, config, terminal, path_resolver)

@@ -32,6 +32,7 @@ class MonteroGreersPlugin(Plugin):
     docked at the colony, the one computer ABEL does not control.
     """
     NAME = "montero_greers"
+    DESCRIPTION = "Greer's Labour - USCSS Montero, MU/TH/UR 6500"
 
     def __init__(self, config, terminal, path_resolver):
         super().__init__(MonteroGreersPlugin.NAME, config, terminal, path_resolver)
