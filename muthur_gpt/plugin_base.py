@@ -1,3 +1,5 @@
+import sys
+
 from muthur_gpt import constants
 
 
@@ -28,15 +30,15 @@ class Plugin():
 
         # Validate that prompts all exist
         if not all([prompt_prefix_path, prompt_suffix_path, plugin_prompt_path]):
-            print(f"Unable to find all prompt files.")
-            exit(1)
+            print("Unable to find all prompt files.", file=sys.stderr)
+            sys.exit(1)
 
         # Combine and filter prompts
-        with open(prompt_prefix_path, "r") as f:
+        with open(prompt_prefix_path, "r", encoding="utf-8") as f:
             prompt_prefix = f.read()
-        with open(prompt_suffix_path, "r") as f:
+        with open(prompt_suffix_path, "r", encoding="utf-8") as f:
             prompt_suffix = f.read()
-        with open(plugin_prompt_path, "r") as f:
+        with open(plugin_prompt_path, "r", encoding="utf-8") as f:
             plugin_prompt = self.filter_plugin_prompt(f.read())
         return "\n\n".join([prompt_prefix, plugin_prompt, prompt_suffix])
 

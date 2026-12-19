@@ -1,12 +1,32 @@
 import os
 import random
+import shutil
 import subprocess
 import re
 import sys
 import time
 from termcolor import colored
-from simpleaudio import WaveObject
 from muthur_gpt import constants
+
+try:
+    from simpleaudio import WaveObject
+except ImportError:  # audio extra not installed (e.g. headless container)
+    WaveObject = None
+
+
+class _SilentPlayback():
+    """Stand-in for a simpleaudio PlayObject when sound is off."""
+    def is_playing(self):
+        return False
+
+    def stop(self):
+        pass
+
+    def wait_done(self):
+        pass
+
+
+FALLBACK_TERMINAL_SIZE = (80, 24)
 
 class MuthurTerminal():
     """
@@ -15,13 +35,23 @@ class MuthurTerminal():
     def __init__(self, config, path_resolver, mute):
         self.config = config
         self.path_resolver = path_resolver
-        self.mute = mute
+        self.mute = mute or WaveObject is None
+        if WaveObject is None and not mute:
+            print("Sound unavailable (simpleaudio not installed). Running muted.",
+                  file=sys.stderr)
+        elif not self.mute and sys.platform.startswith("linux") \
+                and not os.path.exists("/dev/snd"):
+            # Container without the host's sound device: mute before ALSA
+            # floods the screen with errors.
+            print("No sound device (/dev/snd). Running muted.", file=sys.stderr)
+            self.mute = True
 
     def clear(self):
         if sys.platform.startswith('win'):
             os.system("cls")
         else:
-            os.system("clear")
+            # ANSI clear + home: works without `clear` or $TERM (minimal containers)
+            print("\033[2J\033[3J\033[H", end="", flush=True)
 
     def print_header(self, header_override=None):
         if header_override:
@@ -170,11 +200,22 @@ class MuthurTerminal():
         time.sleep(wait_time)
 
     def play_sound(self, sound_name):
-        if not self.mute:
-            sound_path = self.path_resolver.get_sound_path(sound_name)
-            if not sound_path:
-                raise Exception(f"Sound file unresolved for {sound_name}")
+        """
+        Play a sound. Always returns an object with is_playing()/stop(), so
+        callers work the same when muted. If the audio device fails (no
+        /dev/snd in a container, for example) the terminal mutes itself.
+        """
+        if self.mute:
+            return _SilentPlayback()
+        sound_path = self.path_resolver.get_sound_path(sound_name)
+        if not sound_path:
+            raise Exception(f"Sound file unresolved for {sound_name}")
+        try:
             return WaveObject.from_wave_file(sound_path).play()
+        except Exception as e:
+            print(f"Sound device unavailable ({e}). Running muted.", file=sys.stderr)
+            self.mute = True
+            return _SilentPlayback()
 
     def display_image(self, image_name):
         """
@@ -200,13 +241,13 @@ class MuthurTerminal():
 
     @property
     def width(self):
-        """ Terminal width in chars """
-        return os.get_terminal_size().columns
+        """ Terminal width in chars (80 if unknown) """
+        return shutil.get_terminal_size(FALLBACK_TERMINAL_SIZE).columns
 
     @property
     def height(self):
-        """ Terminal height in lines """
-        return os.get_terminal_size().lines
+        """ Terminal height in lines (24 if unknown) """
+        return shutil.get_terminal_size(FALLBACK_TERMINAL_SIZE).lines
 
     @property
     def input_prefix(self):

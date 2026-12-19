@@ -1,0 +1,8 @@
+# Sound effects through the host's ALSA device (Linux / Raspberry Pi only).
+#   docker compose -f compose.yaml -f compose.audio.yaml run --rm muthur
+services:
+  muthur:
+    devices:
+      - /dev/snd:/dev/snd
+    group_add:
+      - audio

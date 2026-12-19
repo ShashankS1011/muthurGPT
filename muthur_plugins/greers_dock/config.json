@@ -1,0 +1,8 @@
+{
+  "header_name": "DOCK CONTROL",
+  "act": 1,
+  "shuttle_minutes": 0,
+  "shuttle_docked": false,
+  "clamps_released": false,
+  "montero_departed": false
+}

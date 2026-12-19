@@ -1,0 +1,10 @@
+.git
+.venv
+tmp
+**/__pycache__
+**/*.pyc
+save_files/*.json
+screenshots
+openspec
+tests
+.DS_Store

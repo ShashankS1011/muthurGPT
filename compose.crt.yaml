@@ -1,0 +1,21 @@
+# cool-retro-term inside the container, drawn on the host's X11 display
+# (Linux / Raspberry Pi with a desktop; Wayland desktops work through XWayland).
+#
+#   xhost +local:                       # once per login, lets the container draw
+#   docker compose -f compose.yaml -f compose.crt.yaml run --rm muthur
+#
+# Not for macOS: Docker on a Mac can't open windows. Use bin/muthur-crt there instead.
+services:
+  muthur:
+    build:
+      target: crt
+    image: muthur-gpt:crt
+    environment:
+      DISPLAY: ${DISPLAY:-:0}
+      MUTHUR_CRT_PROFILE: ${MUTHUR_CRT_PROFILE:-Green Scanlines}
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+    devices:
+      - /dev/dri:/dev/dri   # GPU for the CRT effects (Pi 4/5: V3D)
+    group_add:
+      - video

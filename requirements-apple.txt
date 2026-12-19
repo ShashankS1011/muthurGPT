@@ -1,0 +1,2 @@
+# Apple Foundation Models (on-device). macOS 26+ with Apple Intelligence, Python 3.10-3.13.
+apple-fm-sdk; sys_platform == "darwin"

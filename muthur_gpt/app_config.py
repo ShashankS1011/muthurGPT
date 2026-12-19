@@ -4,6 +4,14 @@ from muthur_gpt import path_utils
 from muthur_gpt import constants
 from datetime import datetime
 
+# Machine/runtime settings: taken from config.json, never stored in save files
+# (save files hold story state only, and must never hold API keys).
+RUNTIME_KEYS = [
+    'debug', 'skip_intro', 'openai_model', 'openai_api_key', 'default_speed',
+    'map_speed', 'prompt_wait_time', 'generic_bot_message', 'text_to_speech',
+    'misc_addendums', 'force_upper_case',
+    'provider', 'model', 'base_url', 'providers', 'debug_errors']
+
 
 class Config:
     """
@@ -16,7 +24,7 @@ class Config:
         self.plugin_name = plugin_name
         if save_file_config is None:
             # Load the main (global) configuration
-            with open(path_resolver.get_global_config_path(), "r") as file:
+            with open(path_resolver.get_global_config_path(), "r", encoding="utf-8") as file:
                 self.config = json.load(file)
 
             # If a plugin name is provided, attempt to load its specific configuration
@@ -29,19 +37,16 @@ class Config:
                     # Merge plugin config, prioritizing plugin-specific keys
                     self.config = self._merge_configs(self.config, plugin_config)
         else:
-            with open(path_resolver.get_global_config_path(), "r") as file:
+            with open(path_resolver.get_global_config_path(), "r", encoding="utf-8") as file:
                 base_config = json.load(file)
             self.config = save_file_config
             """
             Keys that are not in the savefile will be supplemented from the main config.json
             """
 
-            keys_to_supply = [
-                'debug', 'skip_intro', 'openai_model', 'openai_api_key', 'default_speed',
-                'map_speed', 'prompt_wait_time', 'generic_bot_message', 'text_to_speech',
-                'misc_addendums', 'force_upper_case']  # to do - merge with keys_to_remove
-            for key in keys_to_supply:
-                if key not in self.config:
+            # Keys that are not in the savefile are supplied from the main config.json
+            for key in RUNTIME_KEYS:
+                if key not in self.config and key in base_config:
                     self.config[key] = base_config[key]
 
     def _merge_configs(self, base_config, override_config):
@@ -135,12 +140,7 @@ class Config:
             counter += 1
 
         # Create a modified config before saving
-        keys_to_remove = [
-            'debug', 'skip_intro', 'openai_model', 'openai_api_key', 'default_speed',
-            'map_speed', 'prompt_wait_time', 'generic_bot_message', 'text_to_speech',
-            'misc_addendums', 'force_upper_case'
-        ]
-        cleaned_config = {k: v for k, v in self.config.items() if k not in keys_to_remove}
+        cleaned_config = {k: v for k, v in self.config.items() if k not in RUNTIME_KEYS}
 
         # Add "plugin" and current time to the cleaned config
         modified_config = {

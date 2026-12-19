@@ -1,0 +1,9 @@
+{
+  "header_name": "AUGUR",
+  "act": 1,
+  "cryo_occupied": 2,
+  "synthetic_state": "d",
+  "main_power": false,
+  "umbilical_cut": false,
+  "self_destruct_armed": false
+}
