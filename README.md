@@ -181,3 +181,4 @@ Planned work is tracked as [GitHub issues](https://github.com/abuxton/muthurGPT/
 - [#14](https://github.com/abuxton/muthurGPT/issues/14) Standard variant definitions in plugin config
 - [#15](https://github.com/abuxton/muthurGPT/issues/15) Two output streams: MU/TH/UR display for players, diagnostics for the GM
 - [#16](https://github.com/abuxton/muthurGPT/issues/16) More plugin tests for cronus, cronus_life_support, montero and fort_nebraska
+- [#18](https://github.com/abuxton/muthurGPT/issues/18) GM mode: the GM answers player queries as MU/TH/UR from a second console, no model
