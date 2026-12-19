@@ -63,12 +63,16 @@ class GreersLabourPlugin(Plugin):
     def filter_plugin_prompt(self, prompt):
         act = _int(self.config.get("act"), 1)
         eta = _int(self.config.get("fortitudo_eta"))
+        marshal = act >= 2 and self.config.get("marshal_code")
         updates = []
-        if act == 1:
+        # The act 1 access rule stays in force until the marshal code is
+        # accepted, so records can't leak in act 2 before the code is entered.
+        if not marshal:
             updates.append(ACT_1)
-        if act == 2 and self.config.get("marshal_code"):
+        # Cumulative: records released in act 2 stay released in act 3
+        if marshal:
             updates.append(ACT_2_MARSHAL)
-        if act == 3:
+        if act >= 3:
             updates.append(ACT_3)
         if self.config.get("section_sealed"):
             updates.append(SECTION_SEALED)
@@ -84,8 +88,15 @@ class GreersLabourPlugin(Plugin):
             return GREETING
         if "graft" in text:
             return "NO SUCH ITEM IN INVENTORY."
-        if "medical" in text and not (act >= 2 and self.config.get("marshal_code")):
+        marshal = act >= 2 and self.config.get("marshal_code")
+        if "medical" in text and not marshal:
             return "AUTHORISATION REQUIRED.\nREFER TO GENERAL MANAGER."
+        if "medical" in text:
+            return "MEDICAL RECORDS RELEASED.\nPIKE, SANTOS: ELEVATED STIMULANT LEVELS.\nCOMPOUND UNIDENTIFIED."
+        if ("manifest" in text or "kx-lab" in text) and marshal:
+            return "MONTHLY MEDICAL SUPPLIES.\nVANTAGE MEDICAL LOGISTICS.\nBATCH CODE KX-LAB-7."
+        if "comms" in text and marshal:
+            return "GM DUNMORE TO UNLISTED RECIPIENT:\nSEND TWO. NEXT SHUTTLE."
         if "report" in text and "access" in text:
             return "ACCESS LOGS ARE ROUTINE."
         if "unseal" in text and self.config.get("section_sealed"):

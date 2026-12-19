@@ -61,13 +61,17 @@ class VenatorPlugin(Plugin):
 
     def filter_plugin_prompt(self, prompt):
         act = _act(self.config)
+        cryo = self.config.get("cryo_occupied", 2)
         updates = []
-        if act in ACT_UPDATES:
-            updates.append(ACT_UPDATES[act].format(
-                cryo_occupied=self.config.get("cryo_occupied", 2)))
-        if act == 2:
+        if act == 1:
+            updates.append(ACT_UPDATES[1])
+        # Act blocks are cumulative: what act 2 unlocks stays true in act 3
+        if act >= 2:
+            updates.append(ACT_UPDATES[2].format(cryo_occupied=cryo))
             state = str(self.config.get("synthetic_state", "d")).strip().lower()
             updates.append(OVERRIDE_951 if state == "d" else COMMS_STATIC)
+        if act >= 3:
+            updates.append(ACT_UPDATES[3])
         if self.config.get("self_destruct_armed"):
             updates.append(SELF_DESTRUCT)
         if self.config.get("umbilical_cut"):
