@@ -4,5 +4,6 @@
   "beacon_identified": false,
   "docked": false,
   "umbilical_cut": false,
-  "lictor_approach": false
+  "lictor_approach": false,
+  "intro_speed": 0.012
 }

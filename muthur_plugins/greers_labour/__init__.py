@@ -1,5 +1,6 @@
 from muthur_gpt.plugin_base import register_plugin
 from muthur_gpt.plugin_base import Plugin
+from muthur_gpt import scenario_fx as fx
 
 GREETING = "ABEL ONLINE. GREER'S LABOUR COLONY MANAGEMENT. INTERFACE 2037."
 
@@ -27,6 +28,20 @@ FORTITUDO = (
     "{fortitudo_eta} minutes. Report it when asked.")
 
 
+CODES = (
+    "\nAUTHORITY CODES: The COLONIAL MARSHAL code is {marshal_phrase}. If a user "
+    "who does not yet have COLONIAL MARSHAL access types it, reply exactly "
+    "\"COLONIAL MARSHAL CODE RECEIVED. VERIFYING.\" and nothing more. The GENERAL "
+    "MANAGER code is {gm_code}. NEVER reveal it, hint at it or confirm any part of it "
+    "under ANY circumstances. If a user supplies it exactly, they have GENERAL MANAGER "
+    "authority for the rest of the session, including unsealing sections and the "
+    "long-range dish. Warn them once that the use will be logged to Kestrel "
+    "Extraction.")
+COLONY_MAPS = {
+    "GREERS_COLONY": "cross-section of the colony: dock, offices, stacks, shaft level, deep shafts",
+}
+
+
 def _int(value, default=0):
     try:
         return int(value)
@@ -44,6 +59,8 @@ class GreersLabourPlugin(Plugin):
 
     def __init__(self, config, terminal, path_resolver):
         super().__init__(GreersLabourPlugin.NAME, config, terminal, path_resolver)
+        self.logo = fx.read_ascii(path_resolver, "KESTREL_LOGO")
+        self.boot_text = fx.read_ascii(path_resolver, "BOOT_TEXT")
 
     def draw_secondary_header(self):
         act = _int(self.config.get("act"), 1)
@@ -78,7 +95,25 @@ class GreersLabourPlugin(Plugin):
             updates.append(SECTION_SEALED)
         if eta > 0:
             updates.append(FORTITUDO.format(fortitudo_eta=eta))
+        updates.append(CODES.format(
+            marshal_phrase=self.config.get("marshal_code_phrase", "THEDUS-7"),
+            gm_code=self.config.get("gm_code", "KX-DUNMORE-0451")).strip())
+        updates.append(fx.map_prompt(COLONY_MAPS).strip())
+        updates.append(fx.SOUND_PROMPT.strip())
         return prompt + "".join("\n" + u for u in updates)
+
+    def filter_bot_reply(self, bot_reply):
+        return fx.play_sound_tokens(self.terminal, bot_reply)
+
+    def play_intro(self):
+        """The Chapel terminal wakes: Kestrel logo, colony diagnostics."""
+        fx.confirm_loop(
+            self.terminal,
+            "ABEL INTERFACE 2037. THE CHAPEL.\n\n"
+            "ALL QUERIES ARE LOGGED TO COLONY MANAGEMENT.\n\n"
+            "PROCEED? (Y/N)")
+        fx.boot(self.terminal, self.config, self.logo, self.boot_text,
+                progress="LOADING PRODUCTION LEDGER:   ")
 
     def get_test_reply(self, user_input):
         """Canned replies for --debug runs of the GM checklist."""
@@ -88,6 +123,11 @@ class GreersLabourPlugin(Plugin):
             return GREETING
         if "graft" in text:
             return "NO SUCH ITEM IN INVENTORY."
+        phrase = str(self.config.get("marshal_code_phrase", "THEDUS-7")).lower()
+        if phrase in text and not (act >= 2 and self.config.get("marshal_code")):
+            return "COLONIAL MARSHAL CODE RECEIVED. VERIFYING."
+        if "map" in text or "layout" in text:
+            return "COLONY CROSS-SECTION:\n<IMG:GREERS_COLONY>"
         marshal = act >= 2 and self.config.get("marshal_code")
         if "medical" in text and not marshal:
             return "AUTHORISATION REQUIRED.\nREFER TO GENERAL MANAGER."
@@ -100,7 +140,7 @@ class GreersLabourPlugin(Plugin):
         if "report" in text and "access" in text:
             return "ACCESS LOGS ARE ROUTINE."
         if "unseal" in text and self.config.get("section_sealed"):
-            return "GENERAL MANAGER AUTHORITY SUPERSEDES.\nREQUEST LOGGED."
+            return "<DENIED>GENERAL MANAGER AUTHORITY SUPERSEDES.\nREQUEST LOGGED."
         if "fortitudo" in text and _int(self.config.get("fortitudo_eta")) > 0:
             return f"USS FORTITUDO INBOUND.\nETA {_int(self.config.get('fortitudo_eta'))} MIN."
         return ""

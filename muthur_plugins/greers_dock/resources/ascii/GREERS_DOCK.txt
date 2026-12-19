@@ -1,0 +1,12 @@
+GREER'S LABOUR ── SHUTTLE DOCK                         ◷ STATION CLOCK
+ ┌─────────────────┬──────────────────────────┬─────────────────┐
+ │  BAY 1          │  DOCK 2                  │  BAY 3          │
+ │  SHUTTLES       │  FREIGHTERS              │  DOCK TUG       │
+ │   ▄▄▄▄▄         │   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄         │    ▄▄▄          │
+ │  ▐KX-9 ▌ CLAMP  │  ▐ USCSS MONTERO  ▌ CLAMP│   ▐TUG▌ CLAMP   │
+ │   ▀▀▀▀▀         │   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀         │    ▀▀▀          │
+ ├────╥────────────┴────────────╥─────────────┴────────╥────────┤
+ │    ║  ARRIVALS GATE          ║  DOCK CONTROL BOOTH  ║ MANUAL │
+ │    ║                         ║  (MANUAL CLAMP REL.) ║ RELEASE│
+ └────╨─────────────────────────╨──────────────────────╨────────┘
+        ║ PRESSURISED WALKWAY ══════════════════► COLONY

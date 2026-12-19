@@ -3,5 +3,6 @@
   "act": 1,
   "relay_open": false,
   "departure_minutes": 0,
-  "boarding_attempt": false
+  "boarding_attempt": false,
+  "intro_speed": 0.012
 }

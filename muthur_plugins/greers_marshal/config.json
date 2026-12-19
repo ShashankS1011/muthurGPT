@@ -2,5 +2,6 @@
   "header_name": "BUREAU LINK",
   "act": 1,
   "evidence_logged": false,
-  "abel_link_cut": false
+  "abel_link_cut": false,
+  "intro_speed": 0.012
 }

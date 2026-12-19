@@ -1,5 +1,6 @@
 from muthur_gpt.plugin_base import register_plugin
 from muthur_gpt.plugin_base import Plugin
+from muthur_gpt import scenario_fx as fx
 
 GREETING = "DOCK CONTROL. LOCAL TIME FOLLOWS STATION CLOCK."
 
@@ -35,6 +36,11 @@ class GreersDockPlugin(Plugin):
 
     def __init__(self, config, terminal, path_resolver):
         super().__init__(GreersDockPlugin.NAME, config, terminal, path_resolver)
+        self.boot_text = fx.read_ascii(path_resolver, "BOOT_TEXT")
+        # Optional: tick the arrival clock down once per reply, like the
+        # station clock in the film. Off by default; the GM usually drives
+        # it from the Shuttle clock with !set shuttle_minutes.
+        self.arrival = fx.Countdown(config, "shuttle_minutes", "auto_countdown")
 
     def draw_secondary_header(self):
         minutes = _int(self.config.get("shuttle_minutes"))
@@ -63,7 +69,19 @@ class GreersDockPlugin(Plugin):
             updates.append(CLAMPS_RELEASED)
         if self.config.get("montero_departed"):
             updates.append(MONTERO_DEPARTED)
+        updates.append(fx.map_prompt({
+            "GREERS_DOCK": "the shuttle dock: Bay 1, Dock 2, Bay 3, the control booth"}).strip())
+        updates.append(fx.SOUND_PROMPT.strip())
         return prompt + "".join("\n" + u for u in updates)
+
+    def filter_bot_reply(self, bot_reply):
+        if not self.config.get("shuttle_docked"):
+            self.arrival.tick()
+        return fx.play_sound_tokens(self.terminal, bot_reply)
+
+    def play_intro(self):
+        fx.boot(self.terminal, self.config, "", self.boot_text,
+                progress="SYNCHRONISING STATION CLOCK:   ")
 
     def get_test_reply(self, user_input):
         """Canned replies for --debug runs of the GM checklist."""
@@ -73,13 +91,15 @@ class GreersDockPlugin(Plugin):
         if any(w in text for w in ("hello", "who are you", "online")):
             return GREETING
         if self.config.get("clamps_released") and any(w in text for w in ("clamp", "kx-9", "status")):
-            return "ALERT.\nUNAUTHORISED DEPARTURE.\nKX-9 CLAMPS RELEASED, BAY 1."
+            return "<ALARM>ALERT.\nUNAUTHORISED DEPARTURE.\nKX-9 CLAMPS RELEASED, BAY 1."
         if "manifest" in text and act >= 2:
             return "KX-9 PASSENGER MANIFEST:\n2 NAMES.\nACCOUNT: KESTREL EXTRACTION CONTRACTOR.\nJOB TITLE: NONE."
         if any(w in text for w in ("shuttle", "kx-9", "arrival")) and self.config.get("shuttle_docked"):
             return "KX-9 DOCKED BAY 1.\nDEPARTS ON SCHEDULE IN 1 HOUR."
         if any(w in text for w in ("shuttle", "kx-9", "arrival")) and minutes > 0:
             return f"KX-9 ARRIVAL IN {minutes} MIN.\nBAY 1."
+        if "map" in text or "layout" in text:
+            return "DOCK LAYOUT:\n<IMG:GREERS_DOCK>"
         if any(w in text for w in ("dock 2", "montero", "berth")):
             if self.config.get("montero_departed"):
                 return "DOCK 2 VACANT.\nUSCSS MONTERO DEPARTED."

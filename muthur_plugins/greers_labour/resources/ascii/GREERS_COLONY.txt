@@ -1,0 +1,15 @@
+GREER'S LABOUR ── ST-206 ── COLONY CROSS-SECTION
+     SHUTTLE DOCK ══════════ PRESSURISED WALKWAY ══════╗   ◷ STATION CLOCK
+   [BAY 1][DOCK 2][BAY 3]                               ║
+ ┌──────────────────────────────────────────────────────╨─────────┐
+ │ TOP   │ GENERAL MANAGER'S OFFICE │ COMMS + DISH │ ABEL (CHAPEL)│
+ │ ──────┼──────────────────────────┼──────────────┼──────────────│
+ │ STACKS│ MARSHAL'S OFFICE + CELLS │ MEDICAL BAY  │ THE HOLE (BAR)│
+ │ A-F   │ DORMITORIES / LAUNDRY    │ GYM          │ HYDROPONICS  │
+ │ ──────┴──────────────────────────┴──────────────┴──────────────│
+ │ SHAFT LEVEL: LIFTS 1-4 ── LOCKER ROOMS ── FOREMEN'S OFFICE     │
+ └───────────────────────┬──────┬───────────────────────────────┘
+                         │ ▓▓▓▓ │  MAIN SHAFT
+                         │ ▓▓▓▓ │
+            ░░░░░░░░░░░░░┘ ▓▓▓▓ └░░░░░░░░░░░░░  DEEP SHAFTS / LAVA TUBES
+                   DRILLING FACES ── NIGHT SHIFT

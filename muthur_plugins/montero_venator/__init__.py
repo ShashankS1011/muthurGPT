@@ -1,5 +1,6 @@
 from muthur_gpt.plugin_base import register_plugin
 from muthur_gpt.plugin_base import Plugin
+from muthur_gpt import scenario_fx as fx
 
 BEACON_IDENTIFIED = (
     "UPDATE: The beacon identifies as the USS VENATOR, a USCM Conestoga-class troopship, "
@@ -33,6 +34,8 @@ class MonteroVenatorPlugin(Plugin):
 
     def __init__(self, config, terminal, path_resolver):
         super().__init__(MonteroVenatorPlugin.NAME, config, terminal, path_resolver)
+        self.logo = fx.read_ascii(path_resolver, "WEYLAND_LOGO")
+        self.boot_text = fx.read_ascii(path_resolver, "BOOT_TEXT")
 
     def draw_secondary_header(self):
         title_bar = []
@@ -58,7 +61,25 @@ class MonteroVenatorPlugin(Plugin):
             updates.append(UMBILICAL_CUT)
         if self.config.get("lictor_approach"):
             updates.append(LICTOR_APPROACH)
+        if self.config.get("beacon_identified"):
+            updates.append(fx.map_prompt({
+                "VENATOR_PROFILE": "external sensor composite of the USS Venator "
+                                   "and the unidentified mass on her hull"}).strip())
+        updates.append(fx.SOUND_PROMPT.strip())
         return prompt + "".join("\n" + u for u in updates)
+
+    def filter_bot_reply(self, bot_reply):
+        return fx.play_sound_tokens(self.terminal, bot_reply)
+
+    def play_intro(self):
+        """Cronus-style: the crew are woken early, then MU/TH/UR boots."""
+        fx.confirm_loop(
+            self.terminal,
+            "CRYO CYCLE INTERRUPTED.\nPRIORITY SIGNAL: USCM DISTRESS BEACON.\n"
+            "REVIVE CREW? (Y/N)",
+            accept=("y", "yes", "revive", "wake"))
+        fx.boot(self.terminal, self.config, self.logo, self.boot_text,
+                progress="REVIVING CREW:   ")
 
     def get_test_reply(self, user_input):
         """Canned replies for --debug runs of the GM checklist."""
@@ -69,6 +90,8 @@ class MonteroVenatorPlugin(Plugin):
                     "CHARGES STABLE UNTIL PRIMED.\nPRIMED CRATE DESTROYS COMPARTMENT AND ADJACENT COMPARTMENTS.")
         if any(w in text for w in ("why", "wake", "cryo", "early")):
             return "CREW WOKEN 8 DAYS EARLY.\nUSCM DISTRESS BEACON DETECTED.\nCOURSE CHANGED PER COMPANY PROTOCOL."
+        if ("sensor" in text or "image" in text or "show" in text) and self.config.get("beacon_identified"):
+            return "EXTERNAL SENSOR COMPOSITE:\n<IMG:VENATOR_PROFILE>"
         if "beacon" in text:
             if self.config.get("beacon_identified"):
                 return ("BEACON: USS VENATOR.\nUSCM CONESTOGA-CLASS TROOPSHIP.\n"
