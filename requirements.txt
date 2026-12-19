@@ -1,3 +1,4 @@
+# Core: every provider except Apple works with just these.
 openai
+anthropic
 termcolor
-simpleaudio-patched

@@ -1,10 +1,12 @@
 import json
 import os.path
+import sys
 from datetime import datetime
 
 from muthur_gpt import app_config
 from muthur_gpt import bots
 from muthur_gpt import constants
+from muthur_gpt import llm_settings
 from muthur_gpt import muthur_terminal
 from muthur_gpt import path_utils
 from muthur_gpt import plugin_base
@@ -14,8 +16,11 @@ class MuthurController():
     """
     Controls main MU/TH/UR cycle
     """
-    def __init__(self, config, path_resolver, terminal, plugin, bot):
+    def __init__(self, config, path_resolver, terminal, plugin, bot,
+                 args=None, settings=None):
         self.config = config
+        self.args = args
+        self.settings = settings  # provider settings resolved at startup
         self.path_resolver = path_resolver
         self.terminal = terminal
         self.plugin = plugin
@@ -44,7 +49,7 @@ class MuthurController():
                     if user_input:
                         # Filter input before sending to bot [plugin only, optional]
                         user_input = self.plugin.filter_user_input(user_input)
-                        bot_reply = self.bot.get_reply(user_input)
+                        bot_reply = self.get_bot_reply(user_input)
                     else:
                         # This is either the first message or there is no user input.
                         bot_reply = self.config.get(constants.CONFIG_KEY_GENERIC_BOT_MESSAGE)
@@ -57,15 +62,29 @@ class MuthurController():
 
                 # Prompt user for input
                 user_input = self.terminal.get_input()
-        except KeyboardInterrupt:
-            print("\nKeyboard interrupt detected.")
+        except (KeyboardInterrupt, EOFError):
+            print("\nSession ended.")
             self.config.save(name=f'{self.plugin.get_name()}_{datetime.now().strftime("%Y-%m-%d-%H-%M")}')
             print()
+
+    def get_bot_reply(self, user_input):
+        """
+        Ask the bot, turning provider failures into an in-universe line
+        so the session carries on.
+        """
+        try:
+            return self.bot.get_reply(user_input)
+        except bots.ProviderError as e:
+            if self.settings is not None and self.settings.debug_errors:
+                print(f"[{self.settings.provider}] {e}", file=sys.stderr)
+            if e.refused:
+                return constants.ERROR_LINE_REFUSED
+            return constants.ERROR_LINE_UPLINK
 
     def handle_command(self, command: str):
         if command.startswith("!exit"):
             print("Exiting MU/TH/UR....")  # implement saves!
-            exit()
+            sys.exit()
         elif command.startswith("!print"):
             parts = command.split()
             if len(parts) == 1:
@@ -105,13 +124,24 @@ class MuthurController():
             print(f"Command {command} not implemented")
 
     def reload_bot(self):
+        """
+        Rebuild the bot after a config change, keeping the provider, model and
+        credentials chosen at startup. Conversation history is kept.
+        """
         print('Attempting to reload chatbot')
-        if self.config.get(constants.CONFIG_KEY_DEBUG):
+        history = getattr(self.bot, "history", [])
+        debug = self.config.get(constants.CONFIG_KEY_DEBUG) or \
+            getattr(self.args, "debug", False)
+        if not debug and self.settings is None:
+            # Started in debug mode and debug was switched off with !set
+            self.settings = llm_settings.resolve(self.args, self.config)
+        if debug:
             print('Reloading test bot')
             self.bot = bots.TestBot(self.plugin)
         else:
-            print('Reloading GPT bot')
-            self.bot = bots.GPTBot(self.plugin.build_prompt(), self.config)
+            print(f'Reloading {self.settings.provider} bot ({self.settings.model})')
+            self.bot = bots.create_provider_bot(self.plugin.build_prompt(), self.settings)
+        self.bot.history = list(history)
         print('ChatBot reloaded successfully')
 
     @staticmethod
@@ -138,5 +168,14 @@ class MuthurController():
         terminal = muthur_terminal.MuthurTerminal(config, path_resolver, args.mute)
         plugin = plugin_base.Plugin.create_plugin(
             args.plugin_name, config, terminal, path_resolver)  # regardless of savefile
-        bot = bots.ChatBot.create_bot(args, config, plugin)  # regardless of savefile
-        return MuthurController(config, path_resolver, terminal, plugin, bot)
+        settings = None
+        debug = getattr(args, "debug", False) or config.get(constants.CONFIG_KEY_DEBUG)
+        try:
+            if not debug:
+                settings = llm_settings.resolve(args, config)
+            bot = bots.ChatBot.create_bot(args, config, plugin, settings)
+        except llm_settings.SettingsError as e:
+            print(f"muthur: {e}", file=sys.stderr)
+            sys.exit(2)
+        return MuthurController(
+            config, path_resolver, terminal, plugin, bot, args=args, settings=settings)

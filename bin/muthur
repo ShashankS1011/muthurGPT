@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 import argparse
 import os
 import sys
@@ -11,7 +11,8 @@ from muthur_gpt import controller
 
 
 def parse_args():
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(
+        description="MU/TH/UR terminal for the ALIEN RPG, backed by the LLM of your choice.")
     parser.add_argument(
         "--debug", action="store_true",
         help="Run in debug mode to use local testing rather than chatGPT. "
@@ -24,8 +25,22 @@ def parse_args():
         "--mute", action="store_true",
         help="Run with no sound.")
     parser.add_argument(
-        "--api-key", help="Specify an openAI API key. Can also be supplied via "
-        "config or environment variable. Envvar is preferred.")
+        "--api-key", help="API key for the openai, github or openai_compatible "
+        "providers. Prefer the provider's environment variable.")
+    parser.add_argument(
+        "--provider", default=None,
+        help="LLM provider: openai, anthropic (claude), ollama, github (copilot), "
+        "apple, openai_compatible. Also MUTHUR_PROVIDER or config 'provider'.")
+    parser.add_argument(
+        "--model", default=None,
+        help="Model name for the provider. Also MUTHUR_MODEL or config.")
+    parser.add_argument(
+        "--base-url", default=None, dest="base_url",
+        help="Endpoint for ollama/openai_compatible/github (e.g. "
+        "http://pi.local:11434). Also MUTHUR_BASE_URL or config.")
+    parser.add_argument(
+        "--debug-errors", action="store_true", dest="debug_errors",
+        help="Print provider errors to stderr as well as the in-character line.")
     parser.add_argument(
         "--save", default=None, dest="save_file",
         help="Specify save file name to be loaded")
