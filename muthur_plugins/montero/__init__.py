@@ -87,3 +87,16 @@ class MonteroPlugin(Plugin):
         if self.config.get("superficial_damage"):
             prompt += "\nUPDATE: The Montero collides with a metallic object of approximate size between 50-150m, which could be the source of signal. The Montero has superficial damage near the bow and damage to a port-side back-up communications antenna."
         return prompt
+
+    def get_help(self):
+        items = ["SHIP STATUS", "WHY WERE WE WOKEN", "LOCATION AND COURSE", "CARGO MANIFEST",
+                 "CARGO LIFTER DAISY", "COMMUNICATIONS", "SET AUTOPILOT COURSE"]
+        if self.config.get("distress_call_detected"):
+            items.append("DISTRESS SIGNAL")
+        if self.config.get("distress_call_identified"):
+            items.append("SIGNAL SOURCE")
+        if self.config.get("hull_breach") or self.config.get("superficial_damage"):
+            items.append("DAMAGE REPORT")
+        if self.config.get("self_destruct_active"):
+            items.append("SELF-DESTRUCT STATUS")
+        return items

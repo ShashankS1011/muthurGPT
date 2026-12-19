@@ -3,6 +3,8 @@ from muthur_gpt.plugin_base import Plugin
 
 import random
 
+from muthur_plugins.cronus import cronus_help
+
 VEHICLE_DOOR_MESSAGE = """\"VEHICLE BAY DECOMPRESSION RECOMMENDED
 BEFORE OPENING VEHICLE BAY DOOR.
 EVACUATE ALL PERSONNEL FROM VEHICLE BAY.
@@ -124,6 +126,9 @@ class CronusLifeSupportPlugin(Plugin):
         self.terminal.wait(2)
         self.terminal.clear()
         self.terminal.print_noise_screen(0.5)
+
+    def get_help(self):
+        return cronus_help(self.config)
 
     def get_test_reply(self, user_input):
         if "goo" in user_input:

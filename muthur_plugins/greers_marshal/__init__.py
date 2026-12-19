@@ -70,6 +70,17 @@ class GreersMarshalPlugin(Plugin):
         fx.boot(self.terminal, self.config, self.logo, self.boot_text,
                 progress="UNSEALING CASE FILES:   ")
 
+    def get_help(self):
+        items = ["DUTY ROSTER", "CELL LOG", "ARMOURY INVENTORY", "OPEN CASES", "PRUITT'S FILES"]
+        if _int(self.config.get("act"), 1) >= 2:
+            items.append("LOG EVIDENCE")
+        if self.config.get("evidence_logged"):
+            items.append("LIST SEALED EVIDENCE")
+        return items
+
+    def get_help_subtitle(self):
+        return "LOCAL RECORDS ONLY" if self.config.get("abel_link_cut") else ""
+
     def get_test_reply(self, user_input):
         """Canned replies for --debug runs of the GM checklist."""
         text = user_input.lower()
