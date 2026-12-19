@@ -44,7 +44,7 @@ For kiosks, containers and scripts, `--no-menu` turns the menus off (an unknown 
 |---|---|---|---|---|
 | Claude | `anthropic` (or `claude`) | Pay per token | No | `ant auth login` (`brew install anthropics/tap/ant`), or set `ANTHROPIC_API_KEY` |
 | Local model | `ollama` (default) | Free | Yes | `ollama pull llama3.2:3b` |
-| GitHub Models / Copilot | `github` (or `copilot`) | Included with Copilot / free tier, rate limited | No | `GITHUB_TOKEN` with `models: read`, or `gh auth login` |
+| GitHub Models / Copilot | `github` (or `copilot`) | Included with Copilot / free tier, rate limited | No | `COPILOT_GITHUB_TOKEN`, `GH_TOKEN` or `GITHUB_TOKEN` (needs `models: read`), or `gh auth login` |
 | Apple Foundation Model | `apple` | Free, on-device | Yes | macOS 26+, Apple Intelligence on, `uv pip install -r requirements-apple.txt` |
 | OpenAI | `openai` | Pay per token | No | `OPENAI_API_KEY` |
 | Anything OpenAI-compatible | `openai_compatible` | - | Depends | `--base-url http://host:port/v1` (LM Studio, llama.cpp, the Apple bridge) |
@@ -122,7 +122,7 @@ You can configure MU/TH/UR plugins for different acts and story points. For exam
 Each plugin can have its own overrides in the config. When running in the context of a plugin, plugin values are used instead of the config defaults if both exist. For a simple example, the Fort Nebraska plugin replaces the title bar with A.P.O.L.L.O. instead of MU/TH/UR.
 
 ### API keys
-Keys come from each provider's environment variable (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GITHUB_TOKEN`) or its own CLI login (`ant auth login`, `gh auth login`). `--api-key` and the `openai_api_key` config key still work, but environment variables are safer. Keys are never written to save files. If you use a paid API, disable auto-refill on the account and add credit in small amounts.
+Keys come from each provider's environment variable (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `COPILOT_GITHUB_TOKEN` / `GH_TOKEN` / `GITHUB_TOKEN`) or its own CLI login (`ant auth login`, `gh auth login`). `--api-key` and the `openai_api_key` config key still work, but environment variables are safer. Keys are never written to save files. If you use a paid API, disable auto-refill on the account and add credit in small amounts.
 
 ### Tests
 ```bash

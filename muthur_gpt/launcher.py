@@ -111,6 +111,8 @@ def _short_error(e):
     name = type(e).__name__
     if status in (401, 403) or "Authentication" in name or "PermissionDenied" in name:
         return f"credentials rejected ({status or name})"
+    if status == 429 or "RateLimit" in name:
+        return "rate limited (429), try again later"
     if "Connection" in name or "Timeout" in name or "ConnectError" in name:
         return "not reachable"
     text = str(e).strip().splitlines()[0] if str(e).strip() else name
@@ -156,8 +158,15 @@ def _probe_apple(s):
 
 
 def _probe_github(s):
-    # The inference endpoint has no free check call: report what we can see.
-    return "token found (not checked)"
+    # No free check call exists, so send the smallest possible request:
+    # one token, counted against the free-tier daily limit.
+    import openai
+    r = openai.OpenAI(api_key=s.api_key, base_url=s.base_url, timeout=PROBE_TIMEOUT * 2,
+                      max_retries=0).chat.completions.create(
+        model=s.model, max_tokens=1, messages=[{"role": "user", "content": "ping"}])
+    if not getattr(r, "choices", None):
+        raise RuntimeError(f"unexpected reply from {s.base_url} (proxy or wrong URL?)")
+    return "ready"
 
 
 def _probe_compatible(s):
@@ -183,7 +192,8 @@ FIX_HINTS = {
               "then: ollama pull {model}",
     "anthropic": "run: ant auth login   (or set ANTHROPIC_API_KEY)",
     "openai": "set OPENAI_API_KEY to an OpenAI key (it starts sk-)",
-    "github": "set GITHUB_TOKEN (fine-grained, models: read) or run: gh auth login",
+    "github": "set COPILOT_GITHUB_TOKEN, GH_TOKEN or GITHUB_TOKEN (needs models: read), "
+              "or run: gh auth login",
     "apple": "needs macOS 26+ with Apple Intelligence on, and: "
              "pip install -r requirements-apple.txt",
     "openai_compatible": "start the server at {base_url}, or set MUTHUR_BASE_URL",

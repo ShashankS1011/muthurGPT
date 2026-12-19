@@ -74,3 +74,19 @@ def test_github_missing_token(monkeypatch):
 def test_local_providers_need_no_key():
     for provider in ("ollama", "apple", "openai_compatible", "anthropic"):
         resolve(make_args(provider=provider))
+
+
+@pytest.mark.parametrize("env,expected", [
+    ({"GH_TOKEN": "gh"}, "gh"),
+    ({"GITHUB_TOKEN": "gt", "GH_TOKEN": "gh"}, "gh"),
+    ({"COPILOT_GITHUB_TOKEN": "cp", "GH_TOKEN": "gh", "GITHUB_TOKEN": "gt"}, "cp"),
+    ({"COPILOT_GITHUB_TOKEN": "", "GITHUB_TOKEN": "gt"}, "gt"),
+])
+def test_github_token_variables_in_order(monkeypatch, env, expected):
+    monkeypatch.setattr(llm_settings, "_gh_cli_token", lambda: "from-gh-cli")
+    assert resolve(make_args(provider="github"), env=env).api_key == expected
+
+
+def test_github_falls_back_to_gh_cli(monkeypatch):
+    monkeypatch.setattr(llm_settings, "_gh_cli_token", lambda: "from-gh-cli")
+    assert resolve(make_args(provider="copilot"), env={}).api_key == "from-gh-cli"

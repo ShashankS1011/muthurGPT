@@ -31,6 +31,8 @@ services:
       OPENAI_API_KEY:
       ANTHROPIC_API_KEY:
       GITHUB_TOKEN:
+      GH_TOKEN:
+      COPILOT_GITHUB_TOKEN:
     volumes:
       - saves:/app/save_files
     extra_hosts:
