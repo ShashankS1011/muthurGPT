@@ -1,0 +1,50 @@
+# muthurGPT: MU/TH/UR in a container.
+#
+#   docker compose run --rm muthur                       # plain terminal, provider from .env
+#   docker compose run --rm muthur --plugin venator
+#   docker compose --profile local up -d ollama          # bundled local model server
+#   docker compose exec ollama ollama pull llama3.2:3b   # once, while online
+#
+# Overlays:
+#   -f compose.yaml -f compose.audio.yaml   sound through the host's /dev/snd (Linux/Pi)
+#   -f compose.yaml -f compose.crt.yaml     cool-retro-term on the host screen (Linux/Pi)
+#
+# Settings come from your shell or a .env file next to this one (see .env.example).
+
+services:
+  muthur:
+    build:
+      context: .
+      target: runtime
+    image: muthur-gpt:latest
+    stdin_open: true
+    tty: true
+    command: ["--plugin", "${MUTHUR_PLUGIN:-montero}"]
+    environment:
+      MUTHUR_PROVIDER: ${MUTHUR_PROVIDER:-ollama}
+      MUTHUR_MODEL: ${MUTHUR_MODEL:-}
+      MUTHUR_BASE_URL: ${MUTHUR_BASE_URL:-}
+      # Used by the ollama provider only. Default: the bundled `ollama` service.
+      # On a Mac, use the host's Ollama (GPU accelerated): http://host.docker.internal:11434
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://ollama:11434}
+      # Secrets pass through only if set in your shell/.env (never baked into the image)
+      OPENAI_API_KEY:
+      ANTHROPIC_API_KEY:
+      GITHUB_TOKEN:
+    volumes:
+      - saves:/app/save_files
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["local"]
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+
+volumes:
+  saves:
+  ollama:
