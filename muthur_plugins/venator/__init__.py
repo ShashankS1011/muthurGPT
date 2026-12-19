@@ -52,6 +52,7 @@ class VenatorPlugin(Plugin):
     The GM moves between acts with `!set act 2` and toggles story flags with !set.
     """
     NAME = "venator"
+    DESCRIPTION = "Venator - USS Venator, AUGUR"
 
     def __init__(self, config, terminal, path_resolver):
         super().__init__(VenatorPlugin.NAME, config, terminal, path_resolver)

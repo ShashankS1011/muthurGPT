@@ -63,3 +63,24 @@ def test_reload_stays_in_debug_when_started_with_debug_flag(monkeypatch):
     c.args = SimpleNamespace(debug=True)
     c.reload_bot()
     assert isinstance(c.bot, bots.TestBot)
+
+
+def test_eof_during_boot_menu_ends_session_cleanly(capsys):
+    class IntroPlugin(Plugin):
+        def play_intro(self):
+            raise EOFError  # a BIOS menu hitting end of input
+
+    class Term:
+        def clear(self):
+            pass
+
+    saved = {}
+
+    class Cfg(FakeConfig):
+        def save(self, name):
+            saved["name"] = name
+
+    c = controller.MuthurController(Cfg(), None, Term(), IntroPlugin(), bots.TestBot(Plugin()))
+    c.run()
+    assert "Session ended." in capsys.readouterr().out
+    assert saved["name"].startswith("montero_")

@@ -19,6 +19,7 @@ class CronusPlugin(Plugin):
     Plugin to represent the Cronus in the Chariot of the Gods cinematic.
     """
     NAME = "cronus"
+    DESCRIPTION = "Chariot of the Gods - USCSS Cronus, MU/TH/UR 2000"
 
     def __init__(self, config, terminal, path_resolver):
         super().__init__(

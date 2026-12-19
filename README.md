@@ -23,19 +23,30 @@ uv pip install -r requirements.txt -r requirements-audio.txt
 bin/muthur-crt -- --plugin montero --debug        # CRT terminal, canned replies, no model needed
 bin/muthur-crt -- --plugin montero --provider ollama
 bin/muthur --plugin montero --provider anthropic  # plain output in the current terminal
+bin/muthur                                        # menus: pick a scenario (or free chat), then a provider
 ```
 
 `--debug` uses canned replies, so you can tune the look without spending tokens.
+
+### Start-up menus and the uplink check
+
+Run `bin/muthur` in a terminal and it asks what you need instead of failing:
+
+- **Scenario:** with no `--plugin`, or one that doesn't exist, you pick from a numbered list of the bundled scenarios. The last entry, `free_chat`, is a plain MU/TH/UR with no adventure loaded, for open questions or a ship you improvise.
+- **Provider:** with no `--provider` (and no `MUTHUR_PROVIDER`), muthur checks every provider and lists the ones that answer. If only one does, it uses that; if several do, you choose, with the configured one as the default. If none do, it lists each failure with its fix and exits.
+- **Uplink check:** when you did name a provider, it is checked before the session starts. If it doesn't answer (no key, key rejected, server down, model not pulled), a red `!! UPLINK NOT AVAILABLE` notice gives the reason and the fix, and a terminal asks whether to continue anyway.
+
+For kiosks, containers and scripts, `--no-menu` turns the menus off (an unknown `--plugin` is then a clean error, and no `--plugin` means `cronus`). `--no-check` skips the uplink check.
 
 ## Choosing a model provider
 
 | Provider | `--provider` | Cost | Offline | Setup |
 |---|---|---|---|---|
 | Claude | `anthropic` (or `claude`) | Pay per token | No | `ant auth login` (`brew install anthropics/tap/ant`), or set `ANTHROPIC_API_KEY` |
-| Local model | `ollama` | Free | Yes | `ollama pull llama3.2:3b` |
-| GitHub Models / Copilot | `github` (or `copilot`) | Included with Copilot / free tier, rate limited | No | `GITHUB_TOKEN` with `models: read`, or `gh auth login` |
+| Local model | `ollama` (default) | Free | Yes | `ollama pull llama3.2:3b` |
+| GitHub Models / Copilot | `github` (or `copilot`) | Included with Copilot / free tier, rate limited | No | `COPILOT_GITHUB_TOKEN`, `GH_TOKEN` or `GITHUB_TOKEN` (needs `models: read`), or `gh auth login` |
 | Apple Foundation Model | `apple` | Free, on-device | Yes | macOS 26+, Apple Intelligence on, `uv pip install -r requirements-apple.txt` |
-| OpenAI | `openai` (default) | Pay per token | No | `OPENAI_API_KEY` |
+| OpenAI | `openai` | Pay per token | No | `OPENAI_API_KEY` |
 | Anything OpenAI-compatible | `openai_compatible` | - | Depends | `--base-url http://host:port/v1` (LM Studio, llama.cpp, the Apple bridge) |
 
 Pick one with `--provider`, the `MUTHUR_PROVIDER` environment variable, or `"provider"` in `config.json`. Override the model with `--model` / `MUTHUR_MODEL`, and the endpoint with `--base-url` / `MUTHUR_BASE_URL`. Per-provider defaults live in the `providers` block of `config.json`:
@@ -57,7 +68,7 @@ There's no reason to pay for OpenAI if you already have other options. Rough gui
 - **GitHub Models** comes with Copilot, so it costs nothing extra, but it has per-minute and per-day rate limits. Fine for a session, though hitting a limit mid-scene is possible. *Copilot Chat itself has no API for third-party apps, so "Copilot" here means GitHub Models.*
 - **Apple Foundation Model** is free, private and fast on Apple Silicon. Its context window is 8,192 tokens: the Cronus prompt alone uses about 5,800, so long sessions drop the oldest turns automatically. In testing it held the voice well but gave away a secret override code unprompted. Best for short-prompt plugins (Montero, Venator, Greer's Labour) or quick prep. The ALIEN RPG scenario plugins (Venator, Greer's Labour) are described in [docs/scenario-plugins.md](docs/scenario-plugins.md).
 
-If a provider fails mid-session (network down, rate limit, refusal), MU/TH/UR prints an in-character line such as `SIGNAL LOST. UPLINK UNAVAILABLE.` and keeps running. Add `--debug-errors` to also see the real error.
+If a provider fails mid-session (network down, rate limit, refusal), MU/TH/UR prints an in-character line such as `SIGNAL LOST. UPLINK UNAVAILABLE.` and keeps running. The first failure also prints the real reason and its fix once, in brackets. Add `--debug-errors` to see every error.
 
 ### Apple Foundation Model from a container or another machine
 
@@ -111,7 +122,7 @@ You can configure MU/TH/UR plugins for different acts and story points. For exam
 Each plugin can have its own overrides in the config. When running in the context of a plugin, plugin values are used instead of the config defaults if both exist. For a simple example, the Fort Nebraska plugin replaces the title bar with A.P.O.L.L.O. instead of MU/TH/UR.
 
 ### API keys
-Keys come from each provider's environment variable (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GITHUB_TOKEN`) or its own CLI login (`ant auth login`, `gh auth login`). `--api-key` and the `openai_api_key` config key still work, but environment variables are safer. Keys are never written to save files. If you use a paid API, disable auto-refill on the account and add credit in small amounts.
+Keys come from each provider's environment variable (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `COPILOT_GITHUB_TOKEN` / `GH_TOKEN` / `GITHUB_TOKEN`) or its own CLI login (`ant auth login`, `gh auth login`). `--api-key` and the `openai_api_key` config key still work, but environment variables are safer. Keys are never written to save files. If you use a paid API, disable auto-refill on the account and add credit in small amounts.
 
 ### Tests
 ```bash
@@ -131,6 +142,9 @@ A plugin in **muthurGPT** can be loaded to initialize MU/TH/UR in different cont
 | `fort_nebraska` | A.P.O.L.L.O. | *Destroyer of Worlds* |
 | `venator` | AUGUR, USS *Venator* | *Venator* one-shot ([#1](https://github.com/abuxton/muthurGPT/issues/1)) |
 | `greers_labour` | ABEL, Greer's Labour (ST-206) | *Greer's Labour* one-shot ([#2](https://github.com/abuxton/muthurGPT/issues/2)) |
+| `greers_marshal`, `greers_dock` | BUREAU LINK, DOCK CONTROL | *Greer's Labour* one-shot ([#2](https://github.com/abuxton/muthurGPT/issues/2)) |
+| `montero_venator`, `montero_greers` | MU/TH/UR 6500, USCSS *Montero* | *Venator* ([#3](https://github.com/abuxton/muthurGPT/issues/3)) and *Greer's Labour* ([#4](https://github.com/abuxton/muthurGPT/issues/4)) |
+| `free_chat` | MU/TH/UR 6000 | None: free chat |
 
 `venator` and `greers_labour` are driven by `act` plus story flags: `!set act 2`, `!set umbilical_cut true`, `!set fortitudo_eta 25`. Each flag changes both the prompt and the title bar.
 

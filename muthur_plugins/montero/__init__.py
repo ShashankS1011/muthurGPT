@@ -50,6 +50,8 @@ class MonteroPlugin(Plugin):
 
     NAME = "montero"
 
+    DESCRIPTION = "Chariot of the Gods - USCSS Montero, MU/TH/UR 6500"
+
     def __init__(self, config, terminal, path_resolver):
         super().__init__(
             MonteroPlugin.NAME, config, terminal, path_resolver)

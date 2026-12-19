@@ -32,6 +32,7 @@ class GreersMarshalPlugin(Plugin):
     Greer's Labour (issue #2, set 2).
     """
     NAME = "greers_marshal"
+    DESCRIPTION = "Greer's Labour - marshal's BUREAU LINK"
 
     def __init__(self, config, terminal, path_resolver):
         super().__init__(GreersMarshalPlugin.NAME, config, terminal, path_resolver)

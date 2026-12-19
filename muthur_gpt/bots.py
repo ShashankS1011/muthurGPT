@@ -125,6 +125,11 @@ class OpenAIChatBot(ChatBot):
             raise ProviderError(str(e), cause=e) from e
         except openai.OpenAIError as e:
             raise ProviderError(str(e), cause=e) from e
+        if not getattr(response, "choices", None):
+            # e.g. a proxy, captive portal or wrong --base-url answering
+            raise ProviderError(
+                f"Not a chat completion reply from {self.client.base_url}: "
+                f"{str(response)[:60]!r}")
         choice = response.choices[0]
         if getattr(choice, "finish_reason", None) == "content_filter":
             raise ProviderError("Reply blocked by content filter", refused=True)

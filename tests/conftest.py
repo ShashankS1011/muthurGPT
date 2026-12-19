@@ -37,7 +37,7 @@ class FakeTerminal:
 def make_args(**overrides):
     base = dict(debug=False, plugin_name="montero", mute=True, api_key=None,
                 provider=None, model=None, base_url=None, debug_errors=False,
-                save_file=None)
+                save_file=None, no_menu=False, no_check=True)
     base.update(overrides)
     return SimpleNamespace(**base)
 

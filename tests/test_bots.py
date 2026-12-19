@@ -220,3 +220,17 @@ def test_factory_picks_class(provider, cls, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
     s = settings(provider, api_key="k", base_url="http://localhost:1")
     assert isinstance(bots.create_provider_bot("SYS", s), cls)
+
+
+def test_openai_compatible_non_completion_reply_is_provider_error():
+    from types import SimpleNamespace
+    from muthur_gpt.llm_settings import ProviderSettings
+
+    class Client:
+        base_url = "https://proxy.example/v1"
+        chat = SimpleNamespace(completions=SimpleNamespace(create=lambda **kw: "OK"))
+
+    bot = bots.OpenAIChatBot("SYS", ProviderSettings(provider="github", model="m"), client=Client())
+    with pytest.raises(bots.ProviderError, match="Not a chat completion reply"):
+        bot.get_reply("hi")
+    assert bot.history == []

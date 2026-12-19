@@ -24,6 +24,7 @@ class CronusLifeSupportPlugin(Plugin):
     automatically revive the crew when it's fully online.
     """
     NAME = "cronus_life_support"
+    DESCRIPTION = "Chariot of the Gods - USCSS Cronus, life support failing"
 
     def __init__(self, config, terminal, path_resolver):
         super().__init__(

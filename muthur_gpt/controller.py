@@ -6,6 +6,7 @@ from datetime import datetime
 from muthur_gpt import app_config
 from muthur_gpt import bots
 from muthur_gpt import constants
+from muthur_gpt import launcher
 from muthur_gpt import llm_settings
 from muthur_gpt import muthur_terminal
 from muthur_gpt import path_utils
@@ -26,16 +27,18 @@ class MuthurController():
         self.plugin = plugin
         self.bot = bot
         self.plugin_name = plugin.get_name()
+        self._uplink_hint_shown = False
 
     def run(self):
-        # Play intro
-        self.terminal.clear()
-        if not self.config.get(constants.CONFIG_KEY_SKIP_INTRO):
-            self.plugin.play_intro()
-
-        # Loop to interactively ask questions from the terminal
         user_input = ''
         try:
+            # Play intro. Inside the try: boot menus read input too, so
+            # Ctrl-D / Ctrl-C there must end the session cleanly as well.
+            self.terminal.clear()
+            if not self.config.get(constants.CONFIG_KEY_SKIP_INTRO):
+                self.plugin.play_intro()
+
+            # Loop to interactively ask questions from the terminal
             while True:
                 self.terminal.clear()
                 if user_input.startswith("!"):
@@ -77,6 +80,15 @@ class MuthurController():
         except bots.ProviderError as e:
             if self.settings is not None and self.settings.debug_errors:
                 print(f"[{self.settings.provider}] {e}", file=sys.stderr)
+            elif self.settings is not None and not e.refused and not self._uplink_hint_shown:
+                # Say why once, so "SIGNAL LOST" is never a mystery
+                self._uplink_hint_shown = True
+                reason = str(e).strip().splitlines()[0][:160] if str(e).strip() else type(e).__name__
+                s = self.settings
+                print(f"[uplink {s.provider} {s.model}] {reason}\n"
+                      f"[fix: {launcher.fix_hint(s.provider, s.model, s.base_url or '')}]\n"
+                      "[or restart with --provider; --debug-errors shows every error]",
+                      file=sys.stderr)
             if e.refused:
                 return constants.ERROR_LINE_REFUSED
             return constants.ERROR_LINE_UPLINK
@@ -146,6 +158,10 @@ class MuthurController():
 
     @staticmethod
     def create_from_args(args):
+        interactive = launcher.is_interactive() and not getattr(args, "no_menu", False)
+        if not args.save_file:
+            args.plugin_name = launcher.resolve_plugin(
+                getattr(args, "plugin_name", None), interactive)
         config = {}
         if args.save_file:
             muthur_lib = os.path.normpath(os.path.join(os.path.dirname(__file__), '..'))
@@ -166,11 +182,21 @@ class MuthurController():
         if not args.save_file:
             config = app_config.Config(args.plugin_name)
         terminal = muthur_terminal.MuthurTerminal(config, path_resolver, args.mute)
-        plugin = plugin_base.Plugin.create_plugin(
-            args.plugin_name, config, terminal, path_resolver)  # regardless of savefile
+        try:
+            plugin = plugin_base.Plugin.create_plugin(
+                args.plugin_name, config, terminal, path_resolver)  # regardless of savefile
+        except plugin_base.UnknownPluginError as e:
+            # e.g. a save file naming a plugin that has since been removed
+            print(f"muthur: {e}", file=sys.stderr)
+            sys.exit(2)
         settings = None
         debug = getattr(args, "debug", False) or config.get(constants.CONFIG_KEY_DEBUG)
         try:
+            if not debug and not getattr(args, "no_check", False):
+                if interactive and not launcher.provider_was_chosen(args):
+                    args.provider = launcher.choose_provider(args, config)
+                else:
+                    launcher.warn_if_unavailable(args, config, interactive)
             if not debug:
                 settings = llm_settings.resolve(args, config)
             bot = bots.ChatBot.create_bot(args, config, plugin, settings)

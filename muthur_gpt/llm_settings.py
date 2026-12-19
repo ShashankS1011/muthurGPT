@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 
 from muthur_gpt import constants
 
+DEFAULT_PROVIDER = "ollama"
 PROVIDERS = ("openai", "anthropic", "ollama", "github", "apple", "openai_compatible")
 
 DEFAULT_MODELS = {
@@ -68,7 +69,7 @@ def resolve(args, config, env=None):
         _cli(args, "provider")
         or env.get(constants.ENVVAR_PROVIDER)
         or config.get(constants.CONFIG_KEY_PROVIDER)
-        or "openai"
+        or DEFAULT_PROVIDER
     ).strip().lower().replace("-", "_")
     if provider == "claude":
         provider = "anthropic"
@@ -113,7 +114,9 @@ def resolve(args, config, env=None):
         api_key = api_key or env.get(constants.ENVVAR_OPENAI_API_KEY) or \
             config.get(constants.CONFIG_KEY_OPENAI_API_KEY)
     elif provider == "github":
-        api_key = api_key or env.get(constants.ENVVAR_GITHUB_TOKEN) or _gh_cli_token()
+        api_key = api_key or next(
+            (env[v] for v in constants.ENVVARS_GITHUB_TOKEN if env.get(v)), None) \
+            or _gh_cli_token()
     elif provider == "openai_compatible":
         api_key = api_key or provider_options.pop("api_key", None) or "not-needed"
     # anthropic: the SDK resolves ANTHROPIC_API_KEY or an `ant auth login` profile itself
@@ -129,7 +132,7 @@ def resolve(args, config, env=None):
 
 
 def _gh_cli_token():
-    """Use the GitHub CLI login if GITHUB_TOKEN is not set."""
+    """Use the GitHub CLI login if no token variable is set."""
     import shutil
     import subprocess
     if not shutil.which("gh"):
@@ -150,5 +153,5 @@ def _check_credentials(settings):
             "or choose another provider with --provider.")
     if settings.provider == "github" and not settings.api_key:
         raise SettingsError(
-            "No GitHub token found. Set GITHUB_TOKEN (fine-grained token with "
+            "No GitHub token found. Set COPILOT_GITHUB_TOKEN, GH_TOKEN or GITHUB_TOKEN (fine-grained token with "
             "'models: read') or run 'gh auth login'.")
