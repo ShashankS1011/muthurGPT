@@ -147,8 +147,8 @@ def test_claude_request_shape():
     assert kw["output_config"] == {"effort": "low"}
     assert kw["fallbacks"] == "default"
     assert kw["betas"] == [bots.ClaudeBot.FALLBACK_BETA]
-    assert kw["system"][0]["text"] == "SYS"
-    assert kw["system"][0]["cache_control"] == {"type": "ephemeral"}
+    assert kw["system"] == "SYS"
+    assert kw["cache_control"] == {"type": "ephemeral"}
 
 
 def test_claude_without_fallbacks_uses_plain_endpoint():

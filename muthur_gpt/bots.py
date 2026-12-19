@@ -204,10 +204,12 @@ class ClaudeBot(ChatBot):
         kwargs = {
             "model": self.model,
             "max_tokens": self.max_tokens,
-            # Cache the (large, stable) plugin prompt between turns
-            "system": [{"type": "text", "text": self.prompt,
-                        "cache_control": {"type": "ephemeral"}}],
+            "system": self.prompt,
             "messages": messages,
+            # Automatic caching: the plugin prompt and the conversation so far
+            # are read from cache on the next turn, so a long session costs
+            # roughly the new turn plus cheap cache reads.
+            "cache_control": {"type": "ephemeral"},
             "output_config": {"effort": self.effort},
         }
         try:
