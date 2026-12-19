@@ -1,0 +1,3 @@
+# Sound effects. Needs ALSA headers to build on Linux (libasound2-dev).
+# Optional: without it MU/TH/UR runs muted.
+simpleaudio-patched
