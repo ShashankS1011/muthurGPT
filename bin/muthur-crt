@@ -1,0 +1,176 @@
+#!/usr/bin/env bash
+# Launch MU/TH/UR in a CRT-style terminal (scanlines, curvature, phosphor glow).
+#
+# Display (first that works, unless --display/MUTHUR_DISPLAY says otherwise):
+#   1. cool-retro-term   Linux/Raspberry Pi (apt install cool-retro-term), or a
+#                        manual macOS install in /Applications
+#   2. Ghostty           with the bundled CRT shader (macOS: brew install --cask ghostty)
+#   3. stdout            the current terminal, no effects
+#
+# Usage:
+#   bin/muthur-crt [options] [-- muthur args...]
+#   bin/muthur-crt -- --plugin venator --provider ollama
+#   bin/muthur-crt --stdout -- --plugin montero --debug
+#   bin/muthur-crt --container -- --plugin greers_labour    # docker compose run
+#
+# Options:
+#   --display crt|stdout|auto  crt: require a CRT terminal; auto (default): fall back to stdout
+#   --stdout                   same as --display stdout
+#   --container                run MU/TH/UR with `docker compose run --rm muthur`
+#   --windowed                 don't go fullscreen
+#   --dry-run                  print the command instead of running it
+#
+# Environment:
+#   MUTHUR_DISPLAY       crt | stdout | auto (default auto)
+#   MUTHUR_RUNNER        local | container (default local)
+#   MUTHUR_CRT_TERMINAL  cool-retro-term | ghostty (default: first found)
+#   MUTHUR_CRT_PROFILE   cool-retro-term profile (default "Green Scanlines")
+#   MUTHUR_CRT_FONT_SIZE Ghostty font size (default 20)
+set -euo pipefail
+
+log_info() { echo "ℹ $*" >&2; }
+log_warn() { echo "⚠ $*" >&2; }
+log_error() { echo "✗ $*" >&2; }
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+
+DISPLAY_MODE="${MUTHUR_DISPLAY:-auto}"
+RUNNER="${MUTHUR_RUNNER:-local}"
+CRT_TERMINAL="${MUTHUR_CRT_TERMINAL:-}"
+CRT_PROFILE="${MUTHUR_CRT_PROFILE:-Green Scanlines}"
+FONT_SIZE="${MUTHUR_CRT_FONT_SIZE:-20}"
+FULLSCREEN="true"
+DRY_RUN="false"
+MUTHUR_ARGS=()
+
+usage() { sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed '$d; s/^# \{0,1\}//'; }
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --display) DISPLAY_MODE="${2:?--display needs crt, stdout or auto}"; shift 2 ;;
+    --stdout) DISPLAY_MODE="stdout"; shift ;;
+    --container) RUNNER="container"; shift ;;
+    --windowed) FULLSCREEN="false"; shift ;;
+    --dry-run) DRY_RUN="true"; shift ;;
+    -h|--help) usage; exit 0 ;;
+    --) shift; MUTHUR_ARGS=("$@"); break ;;
+    *) MUTHUR_ARGS=("$@"); break ;;
+  esac
+done
+
+case "${DISPLAY_MODE}" in
+  crt|stdout|auto) ;;
+  *) log_error "Unknown display '${DISPLAY_MODE}' (use crt, stdout or auto)"; exit 2 ;;
+esac
+
+# ---- the MU/TH/UR command itself --------------------------------------------
+python_bin() {
+  if [[ -x "${REPO_DIR}/.venv/bin/python" ]]; then
+    echo "${REPO_DIR}/.venv/bin/python"
+  else
+    command -v python3 || command -v python
+  fi
+}
+
+if [[ "${RUNNER}" == "container" ]]; then
+  INNER=(docker compose -f "${REPO_DIR}/compose.yaml" run --rm muthur)
+else
+  INNER=("$(python_bin)" "${REPO_DIR}/bin/muthur")
+fi
+INNER+=("${MUTHUR_ARGS[@]+"${MUTHUR_ARGS[@]}"}")
+
+# ---- find a CRT terminal ----------------------------------------------------
+find_cool_retro_term() {
+  if command -v cool-retro-term >/dev/null 2>&1; then
+    command -v cool-retro-term
+  elif [[ -x "/Applications/cool-retro-term.app/Contents/MacOS/cool-retro-term" ]]; then
+    echo "/Applications/cool-retro-term.app/Contents/MacOS/cool-retro-term"
+  else
+    return 1
+  fi
+}
+
+find_ghostty() {
+  if [[ "$(uname -s)" == "Darwin" && -d "/Applications/Ghostty.app" ]]; then
+    echo "/Applications/Ghostty.app"
+  elif command -v ghostty >/dev/null 2>&1; then
+    command -v ghostty
+  else
+    return 1
+  fi
+}
+
+run() {
+  if [[ "${DRY_RUN}" == "true" ]]; then
+    [[ -n "${MUTHUR_CRT_CMD:-}" ]] && printf '[DRY-RUN] MUTHUR_CRT_CMD=%s\n' "${MUTHUR_CRT_CMD}"
+    printf '[DRY-RUN] Would execute:'
+    printf ' %q' "$@"
+    printf '\n'
+  else
+    exec "$@"
+  fi
+}
+
+launch_cool_retro_term() {
+  local crt="$1"
+  local args=(--workdir "${REPO_DIR}" --profile "${CRT_PROFILE}" -T "MU/TH/UR")
+  [[ "${FULLSCREEN}" == "true" ]] && args+=(--fullscreen)
+  log_info "Launching cool-retro-term (profile '${CRT_PROFILE}')"
+  # Qt parses some options anywhere on the command line, even after -e
+  # (`--plugin venator` is read as Qt's -plugin), so the MU/TH/UR command is
+  # handed over in an environment variable instead of as arguments.
+  MUTHUR_CRT_CMD="$(printf ' %q' "${INNER[@]}")"
+  export MUTHUR_CRT_CMD
+  # -e must come last: it takes every remaining argument as the command
+  run "${crt}" "${args[@]}" -e bash -c 'eval "exec ${MUTHUR_CRT_CMD}"'
+}
+
+launch_ghostty() {
+  local ghostty="$1"
+  local shader="${REPO_DIR}/resources/crt/muthur-crt.glsl"
+  local args=(
+    "--custom-shader=${shader}"
+    "--custom-shader-animation=true"
+    "--font-size=${FONT_SIZE}"
+    "--background=#000000"
+    "--foreground=#33ff66"
+    "--cursor-color=#33ff66"
+    "--title=MU/TH/UR"
+    "--working-directory=${REPO_DIR}"
+    "--wait-after-command=false"
+  )
+  [[ "${FULLSCREEN}" == "true" ]] && args+=("--fullscreen=true")
+  log_info "Launching Ghostty with the CRT shader"
+  if [[ "${ghostty}" == *.app ]]; then
+    # macOS app bundles don't inherit this shell's environment, so run the
+    # command through a login shell that loads the user's own profile (API keys etc).
+    local quoted
+    quoted="$(printf ' %q' "${INNER[@]}")"
+    run open -na "${ghostty}" --args "${args[@]}" -e "${SHELL:-/bin/zsh}" -lc "exec${quoted}"
+  else
+    run "${ghostty}" "${args[@]}" -e "${INNER[@]}"
+  fi
+}
+
+if [[ "${DISPLAY_MODE}" != "stdout" ]]; then
+  if [[ -z "${CRT_TERMINAL}" || "${CRT_TERMINAL}" == "cool-retro-term" ]]; then
+    if crt="$(find_cool_retro_term)"; then
+      launch_cool_retro_term "${crt}"
+      exit 0
+    fi
+  fi
+  if [[ -z "${CRT_TERMINAL}" || "${CRT_TERMINAL}" == "ghostty" ]]; then
+    if ghostty="$(find_ghostty)"; then
+      launch_ghostty "${ghostty}"
+      exit 0
+    fi
+  fi
+  if [[ "${DISPLAY_MODE}" == "crt" ]]; then
+    log_error "No CRT terminal found. Install cool-retro-term (Linux/Pi) or Ghostty (macOS), or use --stdout."
+    exit 1
+  fi
+  log_warn "No CRT terminal found (cool-retro-term or Ghostty); using this terminal."
+fi
+
+run "${INNER[@]}"
