@@ -164,18 +164,20 @@ A plugin in **muthurGPT** can be loaded to initialize MU/TH/UR in different cont
 ## Help for players
 Players can type `help`, `?`, `menu` or `commands` at any terminal to see the queries it can answer right now, then type a number to send one. Queries for later acts stay hidden until the GM unlocks them with `!set`. Help makes no model call. See [docs/scenario-plugins.md](docs/scenario-plugins.md#help-screens).
 
+## Ending a session
+Players can also end the session in plain words: `exit`, `quit`, `logout`, `log off`, `end session` or `shut down terminal`. The terminal asks `TERMINATE SESSION? (Y/N)` first, so a stray "quit" mid-scene doesn't end the game; `Y` signs off with `SESSION TERMINATED.` and auto-saves, anything else returns to the prompt. Like help, this is answered locally and makes no model call. The phrases are configurable as `exit_words` in `config.json` (an empty list turns plain-words exit off), and a plugin can refuse the exit in character when the story wants the players stuck at the terminal — see [docs/scenario-plugins.md](docs/scenario-plugins.md#refusing-an-exit). Ctrl-C / Ctrl-D still end and auto-save as before.
+
 ## Commands
 While running the program, the user may use commands to interact with the tool. As of now, the following commands are implemented:
  - ``!print`` prints the full config. ``!print key`` prints just one specific key and value.
  - ``!set key value`` allows you to set a new value to a key. If you wish to add a new key, add a third argument - True (``!print key value True``)
- - ``!exit`` allows you to exit the program as if you used keyboard interrupt
+ - ``!exit`` ends the session and auto-saves, as if you used keyboard interrupt. It is not refused by a plugin, so the GM can always get out
  - ``!save`` allows you to save the current status of the interaction. Use ``!save name`` to choose you name for the savefile
 
 ## Outstanding work
 
 Planned work is tracked as [GitHub issues](https://github.com/abuxton/muthurGPT/issues). Roughly in priority order:
 
-- [#11](https://github.com/abuxton/muthurGPT/issues/11) Exit the session in plain words, with an in-character confirmation
 - [#12](https://github.com/abuxton/muthurGPT/issues/12) Scripted replies: print exact GM-defined text instead of asking the model
 - [#13](https://github.com/abuxton/muthurGPT/issues/13) Configurable prompts with placeholders filled from config
 - [#14](https://github.com/abuxton/muthurGPT/issues/14) Standard variant definitions in plugin config

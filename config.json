@@ -19,5 +19,6 @@
   "generic_bot_message": "HELLO. ENTER QUERY.",
   "text_to_speech": false,
   "misc_addendums": "",
-  "force_upper_case": true
+  "force_upper_case": true,
+  "exit_words": ["exit", "quit", "logout", "log off", "end session", "shut down terminal"]
 }
