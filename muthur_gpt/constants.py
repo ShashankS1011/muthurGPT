@@ -39,6 +39,7 @@ CONFIG_KEY_PROMPT_WAIT_TIME = "prompt_wait_time"
 CONFIG_KEY_MAP_SPEED = "map_speed"
 CONFIG_KEY_TEXT_TO_SPEECH = "text_to_speech"
 CONFIG_KEY_FORCE_UPPER_CASE = "force_upper_case"
+CONFIG_KEY_EXIT_WORDS = "exit_words"
 
 # Envvars
 ENVVAR_OPENAI_API_KEY = "OPENAI_API_KEY"
@@ -57,6 +58,14 @@ ENVVAR_GITHUB_TOKEN = "GITHUB_TOKEN"
 
 # Player input that opens the plugin's help screen (no model call)
 HELP_WORDS = ("help", "?", "menu", "commands")
+
+# Player input that ends the session in plain words (no model call).
+# Override with "exit_words" in config.json; an empty list turns it off.
+DEFAULT_EXIT_WORDS = (
+    "exit", "quit", "logout", "log off", "end session", "shut down terminal")
+EXIT_CONFIRM_PROMPT = "TERMINATE SESSION? (Y/N)"
+EXIT_SIGN_OFF = "SESSION TERMINATED."
+
 # GitHub Models token lookup order: a Copilot-specific token, then the gh CLI's
 # own order (GH_TOKEN before GITHUB_TOKEN), then `gh auth token`.
 ENVVARS_GITHUB_TOKEN = ("COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN")

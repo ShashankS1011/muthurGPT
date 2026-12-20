@@ -44,13 +44,21 @@ class MuthurController():
                 self.terminal.clear()
                 if user_input.startswith("!"):
                     self.terminal.print_header("Admin panel")
-                    self.handle_command(user_input)
+                    if self.handle_command(user_input):
+                        return  # !exit: signed off and auto-saved
                 else:
                     self.terminal.print_header()
                     self.plugin.draw_secondary_header()  # [plugin only, optional]
                     # A number right after the help screen means that query
                     user_input = self.resolve_help_choice(user_input)
                     self.terminal.print_previous_input(user_input)
+                    if self.is_exit_phrase(user_input):
+                        # Plain-words exit, answered locally: no model call
+                        if self.confirm_exit():
+                            return  # signed off and auto-saved
+                        # Refused, or not confirmed: back to the prompt
+                        user_input = self.terminal.get_input()
+                        continue
                     help_reply = self.help_reply(user_input)
                     if help_reply:
                         # Answered locally: no model call, same every time
@@ -74,7 +82,7 @@ class MuthurController():
                 user_input = self.terminal.get_input()
         except (KeyboardInterrupt, EOFError):
             print("\nSession ended.")
-            self.config.save(name=f'{self.plugin.get_name()}_{datetime.now().strftime("%Y-%m-%d-%H-%M")}')
+            self.auto_save()
             print()
 
     def resolve_help_choice(self, user_input):
@@ -98,6 +106,66 @@ class MuthurController():
             return ""
         self._help_items = list(items)
         return self.plugin.help_screen(items)
+
+    @staticmethod
+    def _normalise_phrase(text):
+        """Case/space/trailing-punctuation-insensitive form of a phrase."""
+        return " ".join(str(text).strip().lower().split()).rstrip(".!")
+
+    def exit_words(self):
+        """
+        The plain-words exit phrases: "exit_words" from config.json, or the
+        defaults when it is missing or not a list of phrases. An empty list
+        turns plain-words exit off; a single string is one phrase.
+        """
+        configured = self.config.get(constants.CONFIG_KEY_EXIT_WORDS, None)
+        if configured is None:
+            configured = constants.DEFAULT_EXIT_WORDS
+        elif isinstance(configured, str):
+            configured = [configured]
+        elif not isinstance(configured, (list, tuple)):
+            configured = constants.DEFAULT_EXIT_WORDS
+        return {self._normalise_phrase(word) for word in configured
+                if isinstance(word, str) and self._normalise_phrase(word)}
+
+    def is_exit_phrase(self, user_input):
+        """True if `user_input` is exactly an exit phrase (never a query
+        that merely contains one, so "quit the reactor" reaches the model)."""
+        return self._normalise_phrase(user_input) in self.exit_words()
+
+    def confirm_exit(self):
+        """
+        Ask before ending on a plain-words exit, so a stray "quit"
+        mid-scene does not end the game. A plugin may refuse outright
+        (see Plugin.get_exit_refusal). Returns True only when the session
+        has ended: "Y" signs off and auto-saves, anything else (and a
+        refusal) returns to the prompt. No model call either way.
+        """
+        refusal = ""
+        get_refusal = getattr(self.plugin, "get_exit_refusal", None)
+        if callable(get_refusal):
+            refusal = get_refusal() or ""
+        if refusal:
+            self.terminal.print_reply(str(refusal))
+            return False
+        self.terminal.print_reply(constants.EXIT_CONFIRM_PROMPT)
+        if self.terminal.get_input().strip().lower() != "y":
+            return False
+        self.end_session()
+        return True
+
+    def auto_save(self):
+        """The usual auto-save, named as Ctrl-C / Ctrl-D have always named it."""
+        self.config.save(
+            name=f'{self.plugin.get_name()}_{datetime.now().strftime("%Y-%m-%d-%H-%M")}')
+
+    def end_session(self):
+        """In-character sign-off, then the usual auto-save."""
+        if self.terminal is not None:
+            self.terminal.print_reply(constants.EXIT_SIGN_OFF)
+        else:
+            print(constants.EXIT_SIGN_OFF)
+        self.auto_save()
 
     def get_bot_reply(self, user_input):
         """
@@ -123,9 +191,12 @@ class MuthurController():
             return constants.ERROR_LINE_UPLINK
 
     def handle_command(self, command: str):
+        """Run an admin command. Returns True when the session should end."""
         if command.startswith("!exit"):
-            print("Exiting MU/TH/UR....")  # implement saves!
-            sys.exit()
+            # The GM's exit: no confirmation and no plugin refusal, but it
+            # signs off and auto-saves like every other way out.
+            self.end_session()
+            return True
         elif command.startswith("!print"):
             parts = command.split()
             if len(parts) == 1:

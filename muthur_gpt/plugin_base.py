@@ -116,6 +116,17 @@ class Plugin():
         lines.append("ENTER QUERY OR NUMBER.")
         return "\n".join(lines)
 
+    def get_exit_refusal(self):
+        """
+        Optional: refuse a plain-words exit ("log off", "end session", ...)
+        when the story wants the players stuck at the terminal. Return the
+        in-character line to show instead of the confirmation prompt, e.g.
+        "LOGOFF DENIED. LOCKDOWN IN EFFECT.". An empty string (the default)
+        lets the exit go ahead. The GM's !exit and Ctrl-C / Ctrl-D are not
+        refused: they always end the session and auto-save.
+        """
+        return ""
+
     def get_test_reply(self, user_input):
         """
         It's not required for plugins to implement a test reply.

@@ -9,7 +9,7 @@ from datetime import datetime
 RUNTIME_KEYS = [
     'debug', 'skip_intro', 'openai_model', 'openai_api_key', 'default_speed',
     'map_speed', 'prompt_wait_time', 'generic_bot_message', 'text_to_speech',
-    'misc_addendums', 'force_upper_case',
+    'misc_addendums', 'force_upper_case', 'exit_words',
     'provider', 'model', 'base_url', 'providers', 'debug_errors']
 
 
