@@ -85,9 +85,24 @@ The list follows the act and story flags, so it never names a later beat. The sa
 
 A plugin adds help by overriding `get_help()` (and optionally `get_help_subtitle()`) in its `__init__.py`. If `get_help()` returns nothing, `help` goes to the model as an ordinary query.
 
+## Refusing an exit
+
+Players can end the session in plain words (`exit`, `quit`, `logout`, `log off`, `end session`, `shut down terminal`, configurable as `exit_words` in `config.json`). The terminal confirms with `TERMINATE SESSION? (Y/N)`; `Y` signs off and auto-saves, anything else returns to the prompt, and no model call is made.
+
+When the story wants the players stuck at the terminal, a plugin can refuse by overriding `get_exit_refusal()` to return the in-character line to show instead of the confirmation:
+
+```python
+def get_exit_refusal(self):
+    if self.config.get("lockdown"):
+        return "LOGOFF DENIED. LOCKDOWN IN EFFECT."
+    return ""
+```
+
+An empty string lets the exit go ahead. The GM's `!exit` and Ctrl-C / Ctrl-D are never refused, and `!exit` auto-saves like the other ways out.
+
 ## Tests
 
-`tests/test_scenario_plugins.py` covers the GM checklists. `tests/test_help.py` covers the help screens: every plugin has one, gated queries appear only after their flag, and help makes no model call. `tests/test_scenario_fx.py` covers:
+`tests/test_scenario_plugins.py` covers the GM checklists. `tests/test_help.py` covers the help screens: every plugin has one, gated queries appear only after their flag, and help makes no model call. `tests/test_exit.py` covers plain-words exit: every phrase asks for confirmation, `Y` ends and saves, anything else returns to the prompt, a plugin can refuse, `!exit` saves, and none of it makes a model call. `tests/test_scenario_fx.py` covers:
 - the boot sequences, including the BIOS path;
 - the ASCII resources (present, and no wider than 80 columns);
 - when schematics unlock;
